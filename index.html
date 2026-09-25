@@ -1,0 +1,2433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ancho de banda: pulso y espectro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0e14;
+    --panel: #10161f;
+    --panel-2: #141b26;
+    --grid: #223042;
+    --grid-strong: #2d3f56;
+    --ink: #dbe6f0;
+    --ink-dim: #7f93a8;
+    --time-trace: #4fd68c;
+    --time-glow: rgba(79, 214, 140, 0.35);
+    --freq-trace: #f0a34d;
+    --freq-glow: rgba(240, 163, 77, 0.35);
+    --band-fill: rgba(240, 163, 77, 0.16);
+    --accent-line: #3a4d63;
+    --border: #1c2632;
+    --warn: #e2574c;
+    --warn-glow: rgba(226, 87, 76, 0.35);
+    --listen: #5b8dee;
+    --listen-glow: rgba(91, 141, 238, 0.35);
+    --mix: #c98bf0;
+    --mix-glow: rgba(201, 139, 240, 0.35);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f3f5f7;
+    --panel: #ffffff;
+    --panel-2: #f8f9fb;
+    --grid: #e2e7ec;
+    --grid-strong: #cdd6df;
+    --ink: #16202b;
+    --ink-dim: #5c6b7a;
+    --time-trace: #16924f;
+    --time-glow: rgba(22, 146, 79, 0.18);
+    --freq-trace: #c1720b;
+    --freq-glow: rgba(193, 114, 11, 0.18);
+    --band-fill: rgba(193, 114, 11, 0.12);
+    --accent-line: #c9d2db;
+    --border: #e0e5ea;
+    --warn: #c53a30;
+    --warn-glow: rgba(197, 58, 48, 0.18);
+    --listen: #355bb5;
+    --listen-glow: rgba(53, 91, 181, 0.18);
+    --mix: #8b3fc9;
+    --mix-glow: rgba(139, 63, 201, 0.18);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f3f5f7;
+      --panel: #ffffff;
+      --panel-2: #f8f9fb;
+      --grid: #e2e7ec;
+      --grid-strong: #cdd6df;
+      --ink: #16202b;
+      --ink-dim: #5c6b7a;
+      --time-trace: #16924f;
+      --time-glow: rgba(22, 146, 79, 0.18);
+      --freq-trace: #c1720b;
+      --freq-glow: rgba(193, 114, 11, 0.18);
+      --band-fill: rgba(193, 114, 11, 0.12);
+      --accent-line: #c9d2db;
+      --border: #e0e5ea;
+      --warn: #c53a30;
+      --warn-glow: rgba(197, 58, 48, 0.18);
+      --listen: #355bb5;
+      --listen-glow: rgba(53, 91, 181, 0.18);
+      --mix: #8b3fc9;
+      --mix-glow: rgba(139, 63, 201, 0.18);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0e14;
+    --panel: #10161f;
+    --panel-2: #141b26;
+    --grid: #223042;
+    --grid-strong: #2d3f56;
+    --ink: #dbe6f0;
+    --ink-dim: #7f93a8;
+    --time-trace: #4fd68c;
+    --time-glow: rgba(79, 214, 140, 0.35);
+    --freq-trace: #f0a34d;
+    --freq-glow: rgba(240, 163, 77, 0.35);
+    --band-fill: rgba(240, 163, 77, 0.16);
+    --accent-line: #3a4d63;
+    --border: #1c2632;
+    --warn: #e2574c;
+    --warn-glow: rgba(226, 87, 76, 0.35);
+    --listen: #5b8dee;
+    --listen-glow: rgba(91, 141, 238, 0.35);
+    --mix: #c98bf0;
+    --mix-glow: rgba(201, 139, 240, 0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 20px 48px;
+  }
+
+  header {
+    margin-bottom: 22px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    color: var(--ink-dim);
+    font-size: 0.94rem;
+    line-height: 1.55;
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 28px;
+    padding: 20px 22px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (max-width: 560px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.86rem;
+  }
+
+  .field .label-row span:first-child {
+    color: var(--ink-dim);
+  }
+
+  .field .label-row .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--grid-strong);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--time-trace);
+    border: 2px solid var(--panel-2);
+    cursor: pointer;
+    margin-top: -1px;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--time-trace);
+    border: 2px solid var(--panel-2);
+    cursor: pointer;
+  }
+
+  .shape-toggle {
+    display: flex;
+    gap: 6px;
+  }
+  .shape-toggle button {
+    flex: 1;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.84rem;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink-dim);
+    cursor: pointer;
+  }
+  .shape-toggle button.active {
+    background: var(--grid);
+    color: var(--ink);
+    border-color: var(--accent-line);
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: var(--ink-dim);
+  }
+  .checkbox-row input { accent-color: var(--time-trace); }
+
+  .bits-row {
+    display: flex;
+    gap: 8px;
+  }
+  .bits-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    font-family: 'IBM Plex Mono', monospace;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+  }
+  .bits-row button {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.8rem;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink-dim);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .scope {
+    padding: 16px 18px 4px;
+  }
+  .scope-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .scope-title h2 {
+    font-size: 0.78rem;
+    text-transform: none;
+    letter-spacing: 0.01em;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0;
+  }
+  .scope-title .unit {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--ink-dim);
+  }
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 6px;
+  }
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0 2px;
+  }
+
+  .readout {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 16px 22px 20px;
+  }
+  @media (max-width: 720px) {
+    .readout { grid-template-columns: 1fr; }
+  }
+  .readout .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .readout .card .k {
+    font-size: 0.76rem;
+    color: var(--ink-dim);
+    margin-bottom: 4px;
+  }
+  .readout .card .v {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--freq-trace);
+  }
+  .readout .card.time .v { color: var(--time-trace); }
+
+  .audio-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 22px 22px;
+    flex-wrap: wrap;
+  }
+  .play-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 7px;
+    border: 1px solid var(--accent-line);
+    background: var(--time-trace);
+    color: #08130d;
+    cursor: pointer;
+  }
+  .play-btn:active { transform: translateY(1px); }
+  .play-btn.playing { background: var(--freq-trace); }
+  .transmit-btn { background: var(--warn); }
+  .transmit-btn.busy { background: var(--freq-trace); opacity: 0.85; }
+  .cw-btn { background: var(--listen); }
+  .cw-btn.on { background: var(--warn); }
+
+  .instrument-row {
+    display: flex;
+    gap: 18px;
+    padding: 14px 18px 0;
+  }
+  .instrument-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--ink-dim);
+    transition: color 0.15s;
+  }
+  .instrument-badge .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--grid-strong);
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .instrument-badge.active { color: var(--ink); font-weight: 600; }
+  #txBadge.active .dot { background: var(--warn); box-shadow: 0 0 9px var(--warn-glow); }
+  #rxBadge.active .dot { background: var(--listen); box-shadow: 0 0 9px var(--listen-glow); }
+  .audio-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+  }
+
+  footer {
+    margin-top: 18px;
+    color: var(--ink-dim);
+    font-size: 0.86rem;
+    line-height: 1.6;
+    max-width: 66ch;
+  }
+  footer b { color: var(--ink); font-weight: 600; }
+
+  .theme-toggle {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.8rem;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--ink-dim);
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  }
+  .theme-toggle:hover { color: var(--ink); }
+  @media (max-width: 560px) {
+    .theme-toggle { top: env(safe-area-inset-top, 8px); right: 8px; padding: 6px 10px; font-size: 0.76rem; }
+  }
+</style>
+</head>
+<body>
+<button type="button" class="theme-toggle" id="themeToggle"><span id="themeIcon">🌙</span><span id="themeLabel">Oscuro</span></button>
+<div class="wrap">
+  <header>
+    <h1>Ancho de banda: de la señal a su espectro</h1>
+    <p>Un pulso corto en el tiempo necesita más frecuencias distintas para formarse. Mueve los controles y observa cómo el pulso de arriba (dominio del tiempo) y su espectro de abajo (dominio de la frecuencia) cambian juntos.</p>
+  </header>
+
+  <div class="stage">
+    <div class="controls">
+      <div class="field">
+        <div class="label-row"><span>Frecuencia portadora f₀</span><span class="val" id="valF0">8.0 MHz</span></div>
+        <input type="range" id="f0" min="2" max="20" step="0.1" value="8">
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Tipo de señal</span></div>
+        <div class="shape-toggle">
+          <button type="button" id="btnModePulse" class="active">Pulso único</button>
+          <button type="button" id="btnModeDigital">Secuencia digital</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Forma de la envolvente</span></div>
+        <div class="shape-toggle">
+          <button type="button" id="btnGauss" class="active">Gaussiana</button>
+          <button type="button" id="btnRect">Rectangular</button>
+        </div>
+      </div>
+
+      <div class="field" id="fieldTau">
+        <div class="label-row"><span>Duración del pulso τ</span><span class="val" id="valTau">0.80 µs</span></div>
+        <input type="range" id="tau" min="0.1" max="3" step="0.02" value="0.8">
+      </div>
+      <div class="field" id="fieldFreqMode">
+        <div class="label-row"><span>Modulación en frecuencia</span></div>
+        <div class="shape-toggle">
+          <button type="button" id="btnTone" class="active">Tono fijo</button>
+          <button type="button" id="btnChirp">Chirp (barrido)</button>
+        </div>
+      </div>
+      <div class="field" id="chirpField">
+        <div class="label-row"><span>Barrido del chirp Δf</span><span class="val" id="valDf">6.0 MHz</span></div>
+        <input type="range" id="chirpDf" min="0.5" max="16" step="0.5" value="6">
+      </div>
+      <div class="field" id="fieldShowEnv">
+        <div class="label-row"><span>&nbsp;</span></div>
+        <label class="checkbox-row"><input type="checkbox" id="showEnv" checked> Mostrar envolvente sobre el pulso</label>
+      </div>
+      <div class="field" id="fieldSweep">
+        <div class="label-row"><span>&nbsp;</span></div>
+        <span style="font-family:'IBM Plex Mono',monospace; font-size:0.82rem; color:var(--ink-dim);" id="sweepReadout">&nbsp;</span>
+      </div>
+
+      <div class="field" id="fieldBits" style="display:none;">
+        <div class="label-row"><span>Secuencia de bits a transmitir</span></div>
+        <div class="bits-row">
+          <input type="text" id="bitsInput" value="10110100" maxlength="16" inputmode="numeric">
+          <button type="button" id="btnRandomBits">🎲 Al azar</button>
+        </div>
+      </div>
+      <div class="field" id="fieldScheme" style="display:none;">
+        <div class="label-row"><span>Esquema de modulación</span></div>
+        <div class="shape-toggle">
+          <button type="button" id="btnOOK" class="active">OOK (encendido/apagado)</button>
+          <button type="button" id="btnBPSK">BPSK (fase 0°/180°)</button>
+        </div>
+      </div>
+      <div class="field" id="fieldTsym" style="display:none;">
+        <div class="label-row"><span>Duración por símbolo Tsym</span><span class="val" id="valTsym">0.60 µs</span></div>
+        <input type="range" id="tsym" min="0.2" max="2" step="0.05" value="0.6">
+      </div>
+    </div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Dominio del tiempo — s(t)</h2><span class="unit">µs</span></div>
+      <canvas id="timeCanvas" height="220"></canvas>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Dominio de la frecuencia — |S(f)|, transformada de Fourier</h2><span class="unit">MHz</span></div>
+      <canvas id="freqCanvas" height="220"></canvas>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Escalograma (wavelet) — cómo cambia la frecuencia en el tiempo</h2><span class="unit">µs · MHz</span></div>
+      <canvas id="scalogramCanvas" height="200"></canvas>
+    </div>
+
+    <div class="readout">
+      <div class="card time">
+        <div class="k">Ancho de banda medido (B, a −3 dB)</div>
+        <div class="v" id="outB">— MHz</div>
+      </div>
+      <div class="card">
+        <div class="k" id="cardMidLabel">Producto duración × ancho de banda (τ·B)</div>
+        <div class="v" id="outProd">—</div>
+      </div>
+      <div class="card" id="chirpCard" style="display:none;">
+        <div class="k" id="cardThirdLabel">Frecuencia instantánea durante el pulso</div>
+        <div class="v" id="outSweep">—</div>
+      </div>
+    </div>
+
+    <div class="audio-row">
+      <button type="button" id="btnPlay" class="play-btn">▶ Escuchar el pulso</button>
+      <span class="audio-note" id="audioNote">tono ≈ — Hz · duración ≈ — s</span>
+    </div>
+  </div>
+
+  <footer>
+    <b>Cómo leerlo:</b> achica τ y el pulso de arriba se hace más angosto y abrupto — el lóbulo del espectro de abajo se ensancha. Agranda τ y pasa lo contrario: pulso largo, espectro angosto. f₀ solo desplaza dónde está centrado el lóbulo, no cambia su ancho. Esa relación inversa entre duración y ancho de banda es la misma razón por la que un radar que quiere más resolución en distancia (pulsos cortos) necesita más ancho de banda.
+    <br><br>
+    <b>El escalograma (wavelet):</b> el espectro de Fourier de arriba te dice qué frecuencias hay en la señal completa, pero las mezcla todas — pierde el "cuándo". El escalograma no: el eje horizontal sigue siendo tiempo, pero ahora el vertical es frecuencia, y el color muestra cuánta energía hay de esa frecuencia en ese instante. Con un tono fijo vas a ver una banda horizontal (la frecuencia no cambia en el tiempo). Activa el modo <b>chirp</b> y la banda se vuelve una <b>diagonal</b> — literalmente puedes ver la frecuencia subiendo o bajando a medida que pasa el pulso, algo que el espectro de Fourier no puede mostrar porque ya perdió esa información al promediar sobre todo el tiempo. Con la <b>secuencia digital</b> vas a ver bloques de energía prendiéndose y apagándose (OOK) o manteniéndose continuos con quiebres sutiles en la fase (BPSK), alineados con cada símbolo.
+    <br><br>
+    <b>Modo chirp:</b> activa el barrido y sube τ a un valor largo sin tocar Δf — vas a ver que el pulso de arriba sigue siendo largo (buena energía, buen alcance) pero el espectro de abajo se mantiene ancho igual, fijado por Δf y no por τ. Eso es compresión de pulso: el chirp rompe el amarre τ·B≈constante que tiene un tono fijo.
+    <br><br>
+    <b>Sobre el audio:</b> las frecuencias reales (MHz) y duraciones (µs) de un radar no son audibles ni perceptibles por un oído humano, así que el botón reescala todo a un rango que sí se escucha, usando exactamente la misma fórmula del pulso. Con τ corta y sin chirp vas a oír un "click" seco — ese click brusco es sonoramente la razón por la que el espectro rectangular tiene lóbulos anchos. Con la gaussiana el sonido es más "redondo" porque no tiene bordes abruptos. Con el chirp activado vas a oír un silbido que sube o baja de tono durante el mismo pulso.
+    <br><br>
+    <b>Secuencia digital:</b> en vez de un solo pulso, esto transmite una cadena de bits, uno por símbolo. <b>OOK</b> manda cada 1 como portadora encendida y cada 0 como silencio — literalmente prender y apagar. <b>BPSK</b> nunca apaga la portadora: en vez de eso invierte su fase 180° para marcar un 1. Con la misma tasa de símbolos, la fase que cambia (BPSK) tiende a un espectro algo más compacto y predecible que el apagar/prender (OOK), porque OOK mete transiciones bruscas de amplitud además de las de fase. Cada símbolo aquí manda 1 bit; el salto real que da un sistema como el de un celular es que un símbolo de QAM combina varios niveles de amplitud con varias fases, así que cada símbolo manda 4, 6 u 8 bits en vez de 1 — más datos sin ensanchar el espectro, el mismo B de la fórmula de Shannon.
+  </footer>
+
+  <header style="margin-top: 40px;">
+    <h1>Simulador de radar: detectar un eco entre ruido</h1>
+    <p>Prende el radar, manda un pulso y mira si el eco del objetivo se distingue del piso de ruido del receptor. Cambia la distancia, el tamaño (RCS) del objetivo y el umbral de detección para ver cuándo aparece un eco real y cuándo el ruido solo genera una falsa alarma.</p>
+  </header>
+
+  <div class="stage">
+    <div class="controls">
+      <div class="field">
+        <div class="label-row"><span>Distancia del objetivo</span><span class="val" id="valDist">6.0 km</span></div>
+        <input type="range" id="radarDist" min="0.5" max="20" step="0.1" value="6">
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Tamaño del objetivo (RCS relativo)</span><span class="val" id="valRcs">1.0×</span></div>
+        <input type="range" id="radarRcs" min="0.1" max="5" step="0.1" value="1">
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Nivel de ruido del receptor</span><span class="val" id="valNoise">0.15</span></div>
+        <input type="range" id="radarNoise" min="0.03" max="0.35" step="0.01" value="0.15">
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Umbral de detección</span><span class="val" id="valThresh">0.50</span></div>
+        <input type="range" id="radarThresh" min="0.2" max="1.0" step="0.02" value="0.5">
+      </div>
+    </div>
+
+    <div class="instrument-row">
+      <div class="instrument-badge" id="txBadge"><span class="dot"></span>📡 Transmisor</div>
+      <div class="instrument-badge" id="rxBadge"><span class="dot"></span>👂 Receptor</div>
+    </div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Pantalla A-scope — amplitud recibida vs. distancia</h2><span class="unit">km</span></div>
+      <canvas id="radarCanvas" height="240"></canvas>
+    </div>
+
+    <div class="audio-row">
+      <button type="button" id="btnTransmit" class="play-btn transmit-btn">🔴 Transmitir pulso</button>
+      <span class="audio-note" id="radarStatus">Vista previa — presiona "Transmitir pulso" para lanzar el radar.</span>
+    </div>
+
+    <div class="readout" id="radarReadout" style="display:none;">
+      <div class="card time">
+        <div class="k">Resultado</div>
+        <div class="v" id="radarResultMain">—</div>
+      </div>
+      <div class="card">
+        <div class="k">Distancia real del objetivo</div>
+        <div class="v" id="radarTrueDist">—</div>
+      </div>
+      <div class="card">
+        <div class="k">Falsas alarmas por ruido</div>
+        <div class="v" id="radarFalseCount">—</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b>Cómo leerlo:</b> la línea verde es lo que "escucha" el receptor del radar en función de la distancia: el pico pegado a 0 km es fuga del propio transmisor (todo radar real lo tiene y lo ignora, la "zona ciega"), el resto es piso de ruido aleatorio con, si hay suerte, un eco de verdad asomando. La línea punteada es el umbral: el radar solo reporta un blanco cuando algo cruza esa línea.
+    <br><br>
+    <b>Detección real vs. falsa alarma:</b> un círculo verde con 🎯 marca un cruce de umbral que coincide con la distancia real del objetivo — un eco de verdad. Un círculo rojo con ⚠ marca un cruce de umbral que es puro ruido — el radar reporta un blanco donde no hay nada. Sube el nivel de ruido o baja el umbral y vas a ver aparecer más falsas alarmas; sube el umbral y las falsas alarmas casi desaparecen, pero corres el riesgo de que el eco real, si es débil (objetivo chico o lejano), quede también bajo el umbral y no se reporte. Ese ajuste — ni tan bajo que se llene de falsas alarmas, ni tan alto que pierda blancos reales — es justo el problema central del diseño de un detector de radar.
+    <br><br>
+    <b>Distancia y tamaño:</b> aleja el objetivo o achica su RCS (piensa en un dron chico vs. un avión grande) y el eco se hunde más cerca del piso de ruido — es el mismo motivo por el que un radar necesita más potencia o más ganancia de antena para "ver" más lejos.
+    <br><br>
+    <b>Sobre el tiempo y el sonido:</b> esta animación NO está a escala real. Un radar de verdad transmite un pulso brevísimo y escucha el eco casi de inmediato — para un blanco a 20 km, ida y vuelta a la velocidad de la luz toma apenas ~130 microsegundos, y este ciclo completo (transmitir → escuchar → transmitir de nuevo) se repite cientos o miles de veces por segundo. Aquí ese ciclo se estira a ~1.6 segundos para que se pueda ver.
+    <br><br>
+    <b>Transmisor y receptor son dos instrumentos separados</b> (así funciona un radar real de antena única: no pueden estar prendidos los dos a la vez). Las luces arriba del A-scope lo marcan: primero se enciende 📡 <b>Transmisor</b> — ahí suena el tono sostenido de la señal saliendo — y el receptor está apagado, sordo, no escucha nada todavía. Cuando el transmisor se apaga, recién ahí se enciende 👂 <b>Receptor</b> y empieza a sonar el ruido de fondo (lo que capta el receptor mientras no hay nada más que ruido térmico). Cuando el barrido llega a la distancia de un eco, el ruido se atenúa un instante y se escucha un tono limpio por encima — el eco "emergiendo" del ruido — agudo si es el eco real, grave si es una falsa alarma. Al terminar la ventana de escucha, el ruido se apaga y el receptor también.
+  </footer>
+
+  <header style="margin-top: 40px;">
+    <h1>Radar Doppler: velocidad radial</h1>
+    <p>Este radar no manda un pulso y espera — se deja encendido de forma continua (CW, <i>continuous wave</i>) y compara en todo momento la frecuencia que transmite con la que recibe de vuelta. Esa diferencia de frecuencia es directamente la velocidad radial del objetivo: es el mismo principio de un pistola radar de tránsito.</p>
+  </header>
+
+  <div class="stage">
+    <div class="controls">
+      <div class="field">
+        <div class="label-row"><span>Dirección del objetivo</span></div>
+        <div class="shape-toggle">
+          <button type="button" id="btnApproach" class="active">Se acerca</button>
+          <button type="button" id="btnRecede">Se aleja</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Velocidad radial |v|</span><span class="val" id="valSpeed">60 km/h</span></div>
+        <input type="range" id="dopplerSpeed" min="0" max="150" step="1" value="60">
+      </div>
+    </div>
+
+    <div class="instrument-row">
+      <div class="instrument-badge" id="cwBadge"><span class="dot"></span>📡👂 Radar (CW, transmite y escucha a la vez)</div>
+    </div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Portadora transmitida, eco recibido, y su suma — la señal que realmente se escucha</h2><span class="unit">ciclos</span></div>
+      <canvas id="dopplerCanvas" height="290"></canvas>
+    </div>
+
+    <div class="audio-row">
+      <button type="button" id="btnCwToggle" class="play-btn cw-btn">📡 Encender radar Doppler</button>
+      <span class="audio-note" id="dopplerNote">apagado</span>
+    </div>
+
+    <div class="readout">
+      <div class="card time">
+        <div class="k">Desplazamiento Doppler (banda X, 10.5 GHz)</div>
+        <div class="v" id="dopplerFd">— Hz</div>
+      </div>
+      <div class="card">
+        <div class="k">Frecuencia del eco vs. la transmitida</div>
+        <div class="v" id="dopplerDir">—</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b>Cómo leerlo:</b> la traza superior (verde) es la portadora que el radar transmite, siempre a la misma frecuencia de referencia. La traza del medio (naranja) es el eco recibido. Si el objetivo se acerca, sus ciclos se ven un poco más apretados que los de arriba (frecuencia más alta); si se aleja, más separados (frecuencia más baja). La traza inferior (morada) es la <b>suma</b> de las dos anteriores — esa es la señal física real que un mezclador (o tu oído) percibe: donde las dos ondas están en fase se refuerzan, donde están en contrafase se cancelan, y ese vaivén de refuerzo/cancelación es exactamente el "batido" que escuchas. Sube la velocidad y las crestas de arriba y de en medio se desalinean más rápido, así que la traza morada oscila en amplitud más rápido también — eso es el desplazamiento Doppler creciendo. En velocidad cero, las tres trazas quedan perfectamente sincronizadas y la suma es una onda estable sin batido.
+    <br><br>
+    <b>La fórmula:</b> f<sub>d</sub> = 2·v·f₀/c, donde f₀ es la frecuencia de la portadora y v la velocidad radial (la componente de la velocidad a lo largo de la línea radar–objetivo; si el objetivo se mueve perpendicular a esa línea, f<sub>d</sub> = 0, aunque se esté moviendo rápido). El factor 2 aparece porque el trayecto es de ida y vuelta: el objetivo "ve" la señal ya corrida en frecuencia, y al reflejarla la corre una vez más. Con f₀ = 10.5 GHz (banda X, típica de radares de tránsito), a velocidades de auto el desplazamiento cae justo en el rango audible — por eso el sonido de este simulador no es una analogía forzada, son los números reales.
+  </footer>
+
+  <header style="margin-top: 40px;">
+    <h1>Sonar de submarino: el mismo pulso, pero con sonido real</h1>
+    <p>Es el mismo principio de eco que el radar de arriba — transmitir un pulso, esperar el rebote, medir el tiempo — pero aquí el pulso es sonido de verdad viajando en agua, no una analogía acelerada. Por eso el "rebote" se escucha clarísimo: no hace falta comprimir el tiempo en absoluto.</p>
+  </header>
+
+  <div class="stage">
+    <div class="controls">
+      <div class="field">
+        <div class="label-row"><span>Distancia al objetivo</span><span class="val" id="valSonarDist">750 m</span></div>
+        <input type="range" id="sonarDist" min="50" max="2500" step="50" value="750">
+      </div>
+      <div class="field">
+        <div class="label-row"><span>Ruido ambiental del océano</span><span class="val" id="valSonarNoise">0.08</span></div>
+        <input type="range" id="sonarNoise" min="0.02" max="0.3" step="0.01" value="0.08">
+      </div>
+    </div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Ping y eco — animación en tiempo real, sin acelerar nada</h2><span class="unit">segundos reales</span></div>
+      <canvas id="sonarCanvas" height="200"></canvas>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="scope">
+      <div class="scope-title"><h2>Forma de onda — pulso transmitido vs. señal recibida (con ruido)</h2><span class="unit">segundos reales</span></div>
+      <canvas id="sonarWaveCanvas" height="220"></canvas>
+    </div>
+
+    <div class="audio-row">
+      <button type="button" id="btnPing" class="play-btn transmit-btn">🔊 Emitir ping</button>
+      <span class="audio-note" id="sonarStatus">Tiempo de ida y vuelta esperado: 1.00 s</span>
+    </div>
+
+    <div class="readout">
+      <div class="card time">
+        <div class="k">Tiempo medido hasta el eco</div>
+        <div class="v" id="sonarMeasuredTime">—</div>
+      </div>
+      <div class="card">
+        <div class="k">Distancia calculada (t × 1500 m/s ÷ 2)</div>
+        <div class="v" id="sonarCalcDist">—</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b>¿Por qué los submarinos usan sonar y no radar?</b> Las ondas de radio (lo que usa un radar) se atenúan casi de inmediato en el agua, sobre todo en agua salada — apenas penetran unos pocos metros antes de perderse. El sonido, en cambio, viaja larguísimas distancias bajo el agua con relativamente poca pérdida: el agua es un medio mucho más denso que el aire, ideal para propagar ondas mecánicas. Por eso bajo el agua "ver" significa, literalmente, escuchar — no existe la opción de usar radar ahí abajo.
+    <br><br>
+    <b>Por qué aquí el eco sí se escucha claro:</b> el sonido viaja en agua a unos 1500 m/s — rapidísimo comparado con caminar, pero cerca de 200.000 veces más lento que la luz (300.000.000 m/s). Por eso el radar de las secciones anteriores tuvo que estirar artificialmente el tiempo: en la vida real su eco vuelve en microsegundos, demasiado rápido para el oído. El sonar no necesita ningún truco — para un objetivo a 750 m, el eco real tarda 1 segundo en volver, algo que cualquiera percibe a simple oído. Nada en este simulador está acelerado ni comprimido: lo que escuchas es, a escala 1:1, el mismo principio con el que un submarino mide distancias.
+    <br><br>
+    <b>¿Y el ruido, de dónde sale bajo el agua?</b> No es ruido eléctrico como en el radar — es ruido acústico real del océano, y tiene varias fuentes a la vez: el oleaje y el viento agitando la superficie, la fauna marina (los camarones "chasqueadores", por ejemplo, generan un chisporroteo constante que domina buena parte del espectro), el tráfico de otros barcos lejanos, y el propio ruido del submarino (motores, flujo del agua contra el casco). Toda esa mezcla forma un piso de ruido ambiental sobre el que el sonar tiene que distinguir su eco — el mismo problema de fondo que viste en el radar pulsado, solo que aquí el ruido es sonido de verdad en vez de ruido térmico del receptor.
+    <br><br>
+    <b>El panel de forma de onda</b> (abajo del de la animación) muestra esto directamente: arriba, el pulso transmitido, limpio, sin ruido — porque el ruido no existe todavía en el instante en que el submarino emite. Abajo, la señal recibida: puro ruido ambiental durante todo el trayecto, hasta que en el instante exacto del eco (el mismo tiempo que ves y oyes en el panel de arriba) aparece el pico del retorno asomando sobre el ruido — la comparación directa entre lo que se mandó y lo que efectivamente volvió.
+    <br><br>
+    <b>A veces no hay eco que detectar:</b> igual que en el radar pulsado de más arriba, acá también hay un umbral de detección de fondo. Si el objetivo está lejos (eco débil) y el ruido está alto, el pico del retorno a veces no logra distinguirse del ruido — y el sonar simplemente no confirma nada: no suena un segundo ping limpio, el punto que vuelve se desvanece en la animación antes de llegar, y el panel de abajo dice "sin detección" en vez de una distancia. Prueba subir la distancia a 2000+ m junto con el ruido cerca del máximo — vas a ver que unas veces detecta y otras no, con exactamente los mismos sliders: así de real es la incertidumbre de un sonar de verdad.
+  </footer>
+</div>
+
+<script>
+(function () {
+  // Extra safety margin (seconds) added on top of the browser's own
+  // outputLatency/baseLatency estimate when anchoring an animation to
+  // scheduled audio. Those estimates are frequently too low in practice
+  // (Bluetooth speakers/headphones, some OS/browser combinations), which
+  // made the visuals run slightly ahead of what's actually heard.
+  const AUDIO_SYNC_MARGIN = 0.05;
+
+  const themeToggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeLabel = document.getElementById('themeLabel');
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeIcon.textContent = theme === 'dark' ? '🌙' : '☀️';
+    themeLabel.textContent = theme === 'dark' ? 'Oscuro' : 'Claro';
+    try { localStorage.setItem('ancho-banda-theme', theme); } catch (e) {}
+    // Re-draw every canvas so colors read via css('--var') pick up the new theme immediately.
+    if (typeof render === 'function') render();
+    if (typeof updateRadarPreview === 'function') updateRadarPreview();
+    if (typeof drawDopplerScope === 'function' && typeof cwOn !== 'undefined' && !cwOn) drawDopplerScope(0);
+    if (typeof drawSonarScene === 'function') drawSonarScene(null);
+    if (typeof updateSonarWavePreview === 'function') updateSonarWavePreview();
+  }
+
+  themeToggle.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') ||
+      (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  const f0Slider = document.getElementById('f0');
+  const tauSlider = document.getElementById('tau');
+  const btnGauss = document.getElementById('btnGauss');
+  const btnRect = document.getElementById('btnRect');
+  const btnTone = document.getElementById('btnTone');
+  const btnChirp = document.getElementById('btnChirp');
+  const chirpField = document.getElementById('chirpField');
+  const chirpDfSlider = document.getElementById('chirpDf');
+  const valDf = document.getElementById('valDf');
+  const chirpCard = document.getElementById('chirpCard');
+  const outSweep = document.getElementById('outSweep');
+  const sweepReadout = document.getElementById('sweepReadout');
+  const btnPlay = document.getElementById('btnPlay');
+  const audioNote = document.getElementById('audioNote');
+  const btnModePulse = document.getElementById('btnModePulse');
+  const btnModeDigital = document.getElementById('btnModeDigital');
+  const fieldTau = document.getElementById('fieldTau');
+  const fieldFreqMode = document.getElementById('fieldFreqMode');
+  const fieldShowEnv = document.getElementById('fieldShowEnv');
+  const fieldSweep = document.getElementById('fieldSweep');
+  const fieldBits = document.getElementById('fieldBits');
+  const fieldScheme = document.getElementById('fieldScheme');
+  const fieldTsym = document.getElementById('fieldTsym');
+  const bitsInput = document.getElementById('bitsInput');
+  const btnRandomBits = document.getElementById('btnRandomBits');
+  const btnOOK = document.getElementById('btnOOK');
+  const btnBPSK = document.getElementById('btnBPSK');
+  const tsymSlider = document.getElementById('tsym');
+  const valTsym = document.getElementById('valTsym');
+  const cardMidLabel = document.getElementById('cardMidLabel');
+  const cardThirdLabel = document.getElementById('cardThirdLabel');
+  const showEnvBox = document.getElementById('showEnv');
+  const valF0 = document.getElementById('valF0');
+  const valTau = document.getElementById('valTau');
+  const outB = document.getElementById('outB');
+  const outProd = document.getElementById('outProd');
+  const timeCanvas = document.getElementById('timeCanvas');
+  const freqCanvas = document.getElementById('freqCanvas');
+  const scalogramCanvas = document.getElementById('scalogramCanvas');
+  const tctx = timeCanvas.getContext('2d');
+  const fctx = freqCanvas.getContext('2d');
+  const sgctx = scalogramCanvas.getContext('2d');
+
+  let shape = 'gauss';
+  let freqMode = 'tone';
+  let signalMode = 'pulse';
+  let modScheme = 'ook';
+
+  function css(v) {
+    return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  }
+
+  // ---- FFT (iterative radix-2, power-of-two N) ----
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        [re[i], re[j]] = [re[j], re[i]];
+        [im[i], im[j]] = [im[j], im[i]];
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (-2 * Math.PI) / len;
+      const wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let curWr = 1, curWi = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const ur = re[i + j], ui = im[i + j];
+          const vr = re[i + j + len / 2] * curWr - im[i + j + len / 2] * curWi;
+          const vi = re[i + j + len / 2] * curWi + im[i + j + len / 2] * curWr;
+          re[i + j] = ur + vr; im[i + j] = ui + vi;
+          re[i + j + len / 2] = ur - vr; im[i + j + len / 2] = ui - vi;
+          const nWr = curWr * wr - curWi * wi;
+          const nWi = curWr * wi + curWi * wr;
+          curWr = nWr; curWi = nWi;
+        }
+      }
+    }
+  }
+
+  const N = 2048;
+  const T_TOTAL = 12; // microseconds, fixed window -6..6
+  const dt = T_TOTAL / N;
+
+  function envelope(t, tau) {
+    if (shape === 'gauss') {
+      return Math.exp(-(t * t) / (2 * tau * tau));
+    }
+    return Math.abs(t) <= tau ? 1 : 0;
+  }
+
+  // Chirp rate k (MHz per microsecond): instantaneous frequency f0 + k*t,
+  // swept linearly so that at t=-tau the instantaneous frequency is f0-Δf/2
+  // and at t=+tau it is f0+Δf/2.
+  function chirpRate(tau, df) {
+    return df / (2 * tau);
+  }
+
+  function computeSignal(f0, tau, k) {
+    const s = new Float64Array(N);
+    for (let n = 0; n < N; n++) {
+      const t = -T_TOTAL / 2 + n * dt;
+      const phase = 2 * Math.PI * (f0 * t + 0.5 * k * t * t);
+      s[n] = envelope(t, tau) * Math.cos(phase);
+    }
+    return s;
+  }
+
+  // ---- Digital sequence mode: one symbol per bit, OOK or BPSK ----
+  function nextPow2(x) {
+    let p = 1;
+    while (p < x) p *= 2;
+    return p;
+  }
+
+  function envelopeSymbol(tRel, tsym) {
+    if (shape === 'rect') return Math.abs(tRel) <= tsym / 2 ? 1 : 0;
+    const sigma = tsym / 4.2;
+    return Math.exp(-(tRel * tRel) / (2 * sigma * sigma));
+  }
+
+  function getBitsArray() {
+    const raw = (bitsInput.value || '').replace(/[^01]/g, '');
+    const trimmed = raw.length ? raw.slice(0, 16) : '10110100';
+    return trimmed.split('').map(c => parseInt(c, 10));
+  }
+
+  function computeDigitalWaveform(bits, scheme, f0, tsym) {
+    const totalT = bits.length * tsym;
+    const paddedT = totalT + tsym; // half a symbol of padding on each side
+    const nRaw = Math.ceil(paddedT / dt);
+    const Nd = nextPow2(Math.max(nRaw, 16));
+    const Ttotal = Nd * dt;
+    const startPad = (Ttotal - totalT) / 2;
+    const boundaries = [];
+    for (let i = 0; i < bits.length; i++) boundaries.push(-Ttotal / 2 + startPad + i * tsym);
+
+    const samples = new Float64Array(Nd);
+    for (let n = 0; n < Nd; n++) {
+      const t = -Ttotal / 2 + n * dt;
+      const idxFloat = (t - boundaries[0]) / tsym;
+      let val = 0;
+      if (idxFloat >= 0 && idxFloat < bits.length) {
+        const i = Math.min(bits.length - 1, Math.floor(idxFloat));
+        const tRel = t - (boundaries[i] + tsym / 2);
+        const bit = bits[i];
+        const env = envelopeSymbol(tRel, tsym);
+        if (scheme === 'ook') {
+          const amp = bit === 1 ? 1 : 0;
+          val = amp * env * Math.cos(2 * Math.PI * f0 * t);
+        } else {
+          const sign = bit === 1 ? -1 : 1;
+          val = sign * env * Math.cos(2 * Math.PI * f0 * t);
+        }
+      }
+      samples[n] = val;
+    }
+    return { samples, dt, Ttotal, boundaries, tsym, bits, digital: true };
+  }
+
+  function getCurrentWaveform() {
+    const f0 = parseFloat(f0Slider.value);
+    if (signalMode === 'digital') {
+      const tsym = parseFloat(tsymSlider.value);
+      return computeDigitalWaveform(getBitsArray(), modScheme, f0, tsym);
+    }
+    const tau = parseFloat(tauSlider.value);
+    const chirpDf = parseFloat(chirpDfSlider.value);
+    const k = freqMode === 'chirp' ? chirpRate(tau, chirpDf) : 0;
+    return { samples: computeSignal(f0, tau, k), dt, Ttotal: T_TOTAL, digital: false };
+  }
+
+  function computeSpectrum(s) {
+    const n = s.length;
+    const re = Float64Array.from(s);
+    const im = new Float64Array(n);
+    fft(re, im);
+    const mag = new Float64Array(n / 2);
+    for (let k = 0; k < n / 2; k++) {
+      mag[k] = Math.hypot(re[k], im[k]);
+    }
+    return mag; // bin k -> freq k * (1/window length)
+  }
+
+  function measureBandwidth(mag, f0, searchHalfWidth, df) {
+    const peakBin = Math.round(f0 / df);
+    let searchStart = Math.max(0, peakBin - Math.round(searchHalfWidth / df));
+    let searchEnd = Math.min(mag.length - 1, peakBin + Math.round(searchHalfWidth / df));
+    let pk = 0, pkBin = peakBin;
+    for (let k = searchStart; k <= searchEnd; k++) {
+      if (mag[k] > pk) { pk = mag[k]; pkBin = k; }
+    }
+    const half = pk / Math.sqrt(2); // -3dB
+    let lo = pkBin, hi = pkBin;
+    while (lo > 0 && mag[lo] > half) lo--;
+    while (hi < mag.length - 1 && mag[hi] > half) hi++;
+    return { B: (hi - lo) * df, loF: lo * df, hiF: hi * df, peakVal: pk };
+  }
+
+  function setupCanvas(canvas, ctx, cssHeight) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = rect.width || canvas.parentElement.clientWidth;
+    // cssHeight must be passed explicitly (the canvas's fixed intended
+    // display height) rather than read back from canvas.height: this
+    // function already overwrites canvas.height with a dpr-scaled pixel
+    // count, so reading it back here would compound that scaling further
+    // on every subsequent call — harmless at dpr=1, but runs away fast on
+    // any HiDPI screen since render() fires on every slider interaction.
+    const h = cssHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  function drawGrid(ctx, w, h, xTicks, xLabel, yLabelTop) {
+    ctx.strokeStyle = css('--grid');
+    ctx.lineWidth = 1;
+    ctx.fillStyle = css('--ink-dim');
+    ctx.font = '11px "IBM Plex Mono", monospace';
+    const midY = h / 2;
+    for (let i = 0; i <= 8; i++) {
+      const x = (w / 8) * i;
+      ctx.beginPath();
+      ctx.moveTo(x, 0); ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = css('--grid-strong');
+    ctx.beginPath();
+    ctx.moveTo(0, midY); ctx.lineTo(w, midY);
+    ctx.stroke();
+  }
+
+  function drawTime() {
+    const { w, h } = setupCanvas(timeCanvas, tctx, 220);
+    tctx.clearRect(0, 0, w, h);
+    tctx.fillStyle = css('--panel');
+    tctx.fillRect(0, 0, w, h);
+    drawGrid(tctx, w, h);
+
+    const wf = getCurrentWaveform();
+    const { samples, dt: dtLocal, Ttotal } = wf;
+    const Nlocal = samples.length;
+    const midY = h / 2;
+    const amp = h * 0.42;
+
+    if (!wf.digital && showEnvBox.checked) {
+      const tau = parseFloat(tauSlider.value);
+      tctx.strokeStyle = css('--ink-dim');
+      tctx.setLineDash([4, 4]);
+      tctx.lineWidth = 1.3;
+      tctx.beginPath();
+      for (let n = 0; n < Nlocal; n++) {
+        const t = -Ttotal / 2 + n * dtLocal;
+        const e = envelope(t, tau);
+        const x = (n / (Nlocal - 1)) * w;
+        const y = midY - e * amp;
+        if (n === 0) tctx.moveTo(x, y); else tctx.lineTo(x, y);
+      }
+      for (let n = Nlocal - 1; n >= 0; n--) {
+        const t = -Ttotal / 2 + n * dtLocal;
+        const e = envelope(t, tau);
+        const x = (n / (Nlocal - 1)) * w;
+        const y = midY + e * amp;
+        tctx.lineTo(x, y);
+      }
+      tctx.stroke();
+      tctx.setLineDash([]);
+    }
+
+    tctx.strokeStyle = css('--time-trace');
+    tctx.lineWidth = 1.6;
+    tctx.shadowColor = css('--time-glow');
+    tctx.shadowBlur = 6;
+    tctx.beginPath();
+    for (let n = 0; n < Nlocal; n++) {
+      const x = (n / (Nlocal - 1)) * w;
+      const y = midY - samples[n] * amp;
+      if (n === 0) tctx.moveTo(x, y); else tctx.lineTo(x, y);
+    }
+    tctx.stroke();
+    tctx.shadowBlur = 0;
+
+    if (wf.digital) {
+      tctx.strokeStyle = css('--grid-strong');
+      tctx.setLineDash([2, 3]);
+      tctx.lineWidth = 1;
+      wf.boundaries.forEach((bStart) => {
+        const xStart = ((bStart + Ttotal / 2) / Ttotal) * w;
+        tctx.beginPath(); tctx.moveTo(xStart, 0); tctx.lineTo(xStart, h); tctx.stroke();
+      });
+      const lastEnd = wf.boundaries[wf.boundaries.length - 1] + wf.tsym;
+      const xEnd = ((lastEnd + Ttotal / 2) / Ttotal) * w;
+      tctx.beginPath(); tctx.moveTo(xEnd, 0); tctx.lineTo(xEnd, h); tctx.stroke();
+      tctx.setLineDash([]);
+
+      tctx.fillStyle = css('--ink');
+      tctx.font = '600 12px "IBM Plex Mono", monospace';
+      tctx.textAlign = 'center';
+      wf.boundaries.forEach((bStart, i) => {
+        const xCenter = ((bStart + wf.tsym / 2 + Ttotal / 2) / Ttotal) * w;
+        tctx.fillText(String(wf.bits[i]), xCenter, 16);
+      });
+      tctx.textAlign = 'left';
+    }
+
+    tctx.fillStyle = css('--ink-dim');
+    tctx.font = '11px "IBM Plex Mono", monospace';
+    tctx.textAlign = 'center';
+    for (let i = 0; i <= 6; i++) {
+      const tv = -Ttotal / 2 + (Ttotal / 6) * i;
+      const x = (w / 6) * i;
+      tctx.fillText(tv.toFixed(2), Math.min(Math.max(x, 16), w - 16), h - 4);
+    }
+    tctx.textAlign = 'left';
+  }
+
+  function drawFreq() {
+    const { w, h } = setupCanvas(freqCanvas, fctx, 220);
+    fctx.clearRect(0, 0, w, h);
+    fctx.fillStyle = css('--panel');
+    fctx.fillRect(0, 0, w, h);
+
+    const wf = getCurrentWaveform();
+    const mag = computeSpectrum(wf.samples);
+    const dfLocal = 1 / wf.Ttotal;
+    const f0 = parseFloat(f0Slider.value);
+
+    let headroom, searchHalfWidth;
+    if (wf.digital) {
+      const tsym = wf.tsym;
+      headroom = Math.min(30, 4 / tsym + 3);
+      searchHalfWidth = Math.min(30, 3 / tsym + 2);
+    } else {
+      const chirpDf = parseFloat(chirpDfSlider.value);
+      headroom = freqMode === 'chirp' ? chirpDf / 2 + 4 : 5;
+      searchHalfWidth = freqMode === 'chirp' ? chirpDf / 2 + 3 : 5;
+    }
+    const fMax = Math.min(40, f0 + headroom + 8);
+    let nBinsShown = Math.floor(fMax / dfLocal);
+    nBinsShown = Math.max(1, Math.min(nBinsShown, mag.length - 1));
+
+    let peak = 0;
+    for (let kk = 0; kk <= nBinsShown; kk++) peak = Math.max(peak, mag[kk]);
+    if (peak === 0) peak = 1;
+
+    fctx.strokeStyle = css('--grid');
+    fctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++) {
+      const x = (w / 10) * i;
+      fctx.beginPath(); fctx.moveTo(x, 0); fctx.lineTo(x, h); fctx.stroke();
+    }
+    fctx.strokeStyle = css('--grid-strong');
+    fctx.beginPath(); fctx.moveTo(0, h - 22); fctx.lineTo(w, h - 22); fctx.stroke();
+
+    const bw = measureBandwidth(mag, f0, searchHalfWidth, dfLocal);
+    const xLo = (bw.loF / fMax) * w;
+    const xHi = (bw.hiF / fMax) * w;
+    fctx.fillStyle = css('--band-fill');
+    fctx.fillRect(xLo, 0, Math.max(1, xHi - xLo), h - 22);
+
+    const plotH = h - 30;
+    const baseline = h - 22;
+
+    // Filled area under the curve (gradient fading to transparent) — gives
+    // the spectrum a "mountain silhouette" look instead of a bare outline.
+    const fillGrad = fctx.createLinearGradient(0, baseline - plotH, 0, baseline);
+    fillGrad.addColorStop(0, css('--freq-glow'));
+    fillGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.beginPath();
+    fctx.moveTo(0, baseline);
+    for (let kk = 0; kk <= nBinsShown; kk++) {
+      const x = (kk / nBinsShown) * w;
+      const y = baseline - (mag[kk] / peak) * plotH;
+      fctx.lineTo(x, y);
+    }
+    fctx.lineTo(w, baseline);
+    fctx.closePath();
+    fctx.fillStyle = fillGrad;
+    fctx.fill();
+
+    fctx.strokeStyle = css('--freq-trace');
+    fctx.lineWidth = 1.8;
+    fctx.lineJoin = 'round';
+    fctx.shadowColor = css('--freq-glow');
+    fctx.shadowBlur = 6;
+    fctx.beginPath();
+    for (let kk = 0; kk <= nBinsShown; kk++) {
+      const x = (kk / nBinsShown) * w;
+      const y = baseline - (mag[kk] / peak) * plotH;
+      if (kk === 0) fctx.moveTo(x, y); else fctx.lineTo(x, y);
+    }
+    fctx.stroke();
+    fctx.shadowBlur = 0;
+
+    const xF0 = (f0 / fMax) * w;
+    fctx.strokeStyle = css('--accent-line');
+    fctx.setLineDash([3, 3]);
+    fctx.lineWidth = 1;
+    fctx.beginPath(); fctx.moveTo(xF0, 0); fctx.lineTo(xF0, h - 22); fctx.stroke();
+    fctx.setLineDash([]);
+
+    fctx.fillStyle = css('--ink-dim');
+    fctx.font = '11px "IBM Plex Mono", monospace';
+    fctx.textAlign = 'center';
+    for (let i = 0; i <= 10; i++) {
+      const fv = (fMax / 10) * i;
+      const x = (w / 10) * i;
+      fctx.fillText(fv.toFixed(0), Math.min(Math.max(x, 12), w - 12), h - 6);
+    }
+    fctx.textAlign = 'left';
+
+    return bw;
+  }
+
+  // ---- Wavelet scalogram: complex Morlet CWT, computed by direct convolution ----
+  function infernoColor(t) {
+    // A small perceptual "inferno"-style colormap, hand-picked stops.
+    const stops = [
+      [0.00, 10, 10, 20],
+      [0.20, 66, 10, 104],
+      [0.40, 147, 38, 103],
+      [0.60, 221, 81, 58],
+      [0.80, 252, 165, 10],
+      [1.00, 252, 255, 164],
+    ];
+    t = clamp(t, 0, 1);
+    let a = stops[0], b = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      if (t >= stops[i][0] && t <= stops[i + 1][0]) { a = stops[i]; b = stops[i + 1]; break; }
+    }
+    const span = (b[0] - a[0]) || 1;
+    const frac = (t - a[0]) / span;
+    const r = Math.round(a[1] + (b[1] - a[1]) * frac);
+    const g = Math.round(a[2] + (b[2] - a[2]) * frac);
+    const bch = Math.round(a[3] + (b[3] - a[3]) * frac);
+    return 'rgb(' + r + ',' + g + ',' + bch + ')';
+  }
+
+  function computeScalogram(samples, dtSig, Ttotal, freqMin, freqMax, nScales, nTimeBins) {
+    const Nsig = samples.length;
+    const cycles = 4; // Morlet time–frequency tradeoff (lower = sharper in time, blurrier in freq)
+    const maxHalfWidth = 300; // cap kernel size so this stays fast at low frequencies
+    const result = new Float64Array(nScales * nTimeBins);
+    let maxVal = 0;
+
+    for (let si = 0; si < nScales; si++) {
+      const f = freqMin + (freqMax - freqMin) * (si / (nScales - 1));
+      const sigma = cycles / (2 * Math.PI * f);
+      const halfWidth = Math.min(maxHalfWidth, Math.max(4, Math.ceil((3 * sigma) / dtSig)));
+      const kernelRe = new Float64Array(2 * halfWidth + 1);
+      const kernelIm = new Float64Array(2 * halfWidth + 1);
+      for (let k = -halfWidth; k <= halfWidth; k++) {
+        const t = k * dtSig;
+        const env = Math.exp(-(t * t) / (2 * sigma * sigma));
+        kernelRe[k + halfWidth] = Math.cos(2 * Math.PI * f * t) * env;
+        kernelIm[k + halfWidth] = Math.sin(2 * Math.PI * f * t) * env;
+      }
+      for (let ti = 0; ti < nTimeBins; ti++) {
+        const centerIdx = Math.round((ti / (nTimeBins - 1)) * (Nsig - 1));
+        let re = 0, im = 0;
+        const lo = Math.max(-halfWidth, -centerIdx);
+        const hi = Math.min(halfWidth, Nsig - 1 - centerIdx);
+        for (let k = lo; k <= hi; k++) {
+          const s = samples[centerIdx + k];
+          re += s * kernelRe[k + halfWidth];
+          im += s * kernelIm[k + halfWidth];
+        }
+        const mag = Math.sqrt(re * re + im * im) * dtSig;
+        result[si * nTimeBins + ti] = mag;
+        if (mag > maxVal) maxVal = mag;
+      }
+    }
+    return { result, nScales, nTimeBins, freqMin, freqMax, maxVal, Ttotal };
+  }
+
+  function drawScalogram() {
+    const { w, h } = setupCanvas(scalogramCanvas, sgctx, 200);
+    sgctx.clearRect(0, 0, w, h);
+    sgctx.fillStyle = css('--panel');
+    sgctx.fillRect(0, 0, w, h);
+
+    const wf = getCurrentWaveform();
+    const f0 = parseFloat(f0Slider.value);
+
+    let freqMin, freqMax;
+    if (wf.digital) {
+      const tsym = wf.tsym;
+      freqMax = Math.min(40, f0 + Math.min(30, 4 / tsym + 3) + 8);
+      freqMin = Math.max(0.3, f0 - Math.min(30, 4 / tsym + 3));
+    } else {
+      const chirpDf = parseFloat(chirpDfSlider.value);
+      const headroom = freqMode === 'chirp' ? chirpDf / 2 + 4 : 5;
+      freqMax = Math.min(40, f0 + headroom + 8);
+      freqMin = Math.max(0.3, f0 - headroom);
+    }
+
+    const nScales = 42;
+    const nTimeBins = Math.max(80, Math.min(220, Math.floor(w / 4)));
+    const sg = computeScalogram(wf.samples, wf.dt, wf.Ttotal, freqMin, freqMax, nScales, nTimeBins);
+    const peak = sg.maxVal || 1;
+
+    const plotH = h - 24;
+    const cellW = w / nTimeBins;
+    const cellH = plotH / nScales;
+    for (let si = 0; si < nScales; si++) {
+      const y = plotH - (si + 1) * cellH; // higher frequency near the top
+      for (let ti = 0; ti < nTimeBins; ti++) {
+        const v = sg.result[si * nTimeBins + ti] / peak;
+        sgctx.fillStyle = infernoColor(v);
+        sgctx.fillRect(ti * cellW, y, cellW + 0.6, cellH + 0.6);
+      }
+    }
+
+    sgctx.fillStyle = css('--ink-dim');
+    sgctx.font = '11px "IBM Plex Mono", monospace';
+    sgctx.textAlign = 'left';
+    for (let i = 0; i <= 4; i++) {
+      const fv = freqMin + (freqMax - freqMin) * (i / 4);
+      const y = plotH - (i / 4) * plotH;
+      sgctx.fillText(fv.toFixed(1), 4, clamp(y + 4, 10, plotH - 2));
+    }
+
+    sgctx.textAlign = 'center';
+    for (let i = 0; i <= 6; i++) {
+      const tv = -wf.Ttotal / 2 + (wf.Ttotal / 6) * i;
+      const x = (w / 6) * i;
+      sgctx.fillText(tv.toFixed(2), Math.min(Math.max(x, 20), w - 20), h - 4);
+    }
+    sgctx.textAlign = 'left';
+  }
+
+  function render() {
+    const f0 = parseFloat(f0Slider.value);
+    valF0.textContent = f0.toFixed(1) + ' MHz';
+
+    if (signalMode === 'digital') {
+      const tsym = parseFloat(tsymSlider.value);
+      valTsym.textContent = tsym.toFixed(2) + ' µs';
+
+      drawTime();
+      const bw = drawFreq();
+      drawScalogram();
+      outB.textContent = bw.B.toFixed(2) + ' MHz';
+
+      const symRate = 1 / tsym; // Msímbolos/s (Tsym in µs)
+      cardMidLabel.textContent = 'Tasa de símbolos (baud)';
+      outProd.textContent = symRate.toFixed(2) + ' Msímb/s';
+      chirpCard.style.display = '';
+      cardThirdLabel.textContent = 'Tasa de bits (1 bit/símbolo, binario)';
+      outSweep.textContent = symRate.toFixed(2) + ' Mbit/s';
+    } else {
+      const tau = parseFloat(tauSlider.value);
+      const chirpDf = parseFloat(chirpDfSlider.value);
+      valTau.textContent = tau.toFixed(2) + ' µs';
+      valDf.textContent = chirpDf.toFixed(1) + ' MHz';
+
+      drawTime();
+      const bw = drawFreq();
+      drawScalogram();
+      outB.textContent = bw.B.toFixed(2) + ' MHz';
+      cardMidLabel.textContent = 'Producto duración × ancho de banda (τ·B)';
+      outProd.textContent = (bw.B * tau).toFixed(2);
+
+      if (freqMode === 'chirp') {
+        const fLo = f0 - chirpDf / 2, fHi = f0 + chirpDf / 2;
+        chirpCard.style.display = '';
+        cardThirdLabel.textContent = 'Frecuencia instantánea durante el pulso';
+        outSweep.textContent = fLo.toFixed(1) + ' → ' + fHi.toFixed(1) + ' MHz';
+        sweepReadout.textContent = 'barre ' + fLo.toFixed(1) + '–' + fHi.toFixed(1) + ' MHz a lo largo del pulso';
+      } else {
+        chirpCard.style.display = 'none';
+        sweepReadout.textContent = '';
+      }
+    }
+
+    if (typeof updateAudioNote === 'function') updateAudioNote();
+  }
+
+  function setShape(s) {
+    shape = s;
+    btnGauss.classList.toggle('active', s === 'gauss');
+    btnRect.classList.toggle('active', s === 'rect');
+    render();
+  }
+
+  function setFreqMode(m) {
+    freqMode = m;
+    btnTone.classList.toggle('active', m === 'tone');
+    btnChirp.classList.toggle('active', m === 'chirp');
+    chirpField.style.opacity = m === 'chirp' ? '1' : '0.4';
+    chirpDfSlider.disabled = m !== 'chirp';
+    render();
+  }
+
+  function setSignalMode(m) {
+    signalMode = m;
+    btnModePulse.classList.toggle('active', m === 'pulse');
+    btnModeDigital.classList.toggle('active', m === 'digital');
+    const showPulse = m === 'pulse' ? '' : 'none';
+    const showDigital = m === 'digital' ? '' : 'none';
+    fieldTau.style.display = showPulse;
+    fieldFreqMode.style.display = showPulse;
+    chirpField.style.display = showPulse;
+    fieldShowEnv.style.display = showPulse;
+    fieldSweep.style.display = showPulse;
+    fieldBits.style.display = showDigital;
+    fieldScheme.style.display = showDigital;
+    fieldTsym.style.display = showDigital;
+    if (m === 'pulse') chirpField.style.opacity = freqMode === 'chirp' ? '1' : '0.4';
+    render();
+  }
+
+  function setScheme(s) {
+    modScheme = s;
+    btnOOK.classList.toggle('active', s === 'ook');
+    btnBPSK.classList.toggle('active', s === 'bpsk');
+    render();
+  }
+
+  f0Slider.addEventListener('input', render);
+  tauSlider.addEventListener('input', render);
+  chirpDfSlider.addEventListener('input', render);
+  tsymSlider.addEventListener('input', render);
+  showEnvBox.addEventListener('change', render);
+  bitsInput.addEventListener('input', render);
+  btnRandomBits.addEventListener('click', () => {
+    const len = Math.max(4, Math.min(16, getBitsArray().length || 8));
+    let s = '';
+    for (let i = 0; i < len; i++) s += Math.random() < 0.5 ? '0' : '1';
+    bitsInput.value = s;
+    render();
+  });
+  btnGauss.addEventListener('click', () => setShape('gauss'));
+  btnRect.addEventListener('click', () => setShape('rect'));
+  btnTone.addEventListener('click', () => setFreqMode('tone'));
+  btnChirp.addEventListener('click', () => setFreqMode('chirp'));
+  btnModePulse.addEventListener('click', () => setSignalMode('pulse'));
+  btnModeDigital.addEventListener('click', () => setSignalMode('digital'));
+  btnOOK.addEventListener('click', () => setScheme('ook'));
+  btnBPSK.addEventListener('click', () => setScheme('bpsk'));
+  function redrawAllCanvases() {
+    render();
+    if (typeof updateRadarPreview === 'function') updateRadarPreview();
+    if (typeof drawDopplerScope === 'function' && !cwOn) drawDopplerScope(0);
+    if (typeof drawSonarScene === 'function') drawSonarScene(null);
+    if (typeof updateSonarWavePreview === 'function') updateSonarWavePreview();
+  }
+
+  // A plain window "resize" event is NOT enough on its own: it frequently
+  // does not fire on mobile pinch-zoom, and some browser/zoom combinations
+  // are unreliable too — which left canvases at a stale size/resolution.
+  // ResizeObserver (on the page's own layout box) and the visualViewport
+  // API (which does track pinch-zoom) together cover this properly.
+  // Debounced onto a single rAF so a flurry of events collapses into one redraw.
+  let redrawScheduled = false;
+  function scheduleRedraw() {
+    if (redrawScheduled) return;
+    redrawScheduled = true;
+    requestAnimationFrame(() => {
+      redrawScheduled = false;
+      redrawAllCanvases();
+    });
+  }
+
+  window.addEventListener('resize', scheduleRedraw);
+  window.addEventListener('orientationchange', scheduleRedraw);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleRedraw);
+  }
+  if (window.ResizeObserver) {
+    const wrapEl = document.querySelector('.wrap');
+    if (wrapEl) {
+      const ro = new ResizeObserver(scheduleRedraw);
+      ro.observe(wrapEl);
+    }
+  }
+
+  chirpField.style.opacity = '0.4';
+
+  // ---- Audio: map the same pulse to an audible frequency/duration and play it ----
+  let audioCtx = null;
+  let currentSource = null;
+
+  function mapF0ToAudio(f0) {
+    // f0 in 2..20 MHz -> 220..1600 Hz (audible, roughly two octaves)
+    return 220 + ((f0 - 2) / 18) * 1380;
+  }
+  function mapTauToAudio(tau) {
+    // tau in 0.1..3 µs -> 0.12..1.4 s (so short/long pulses are actually perceptible)
+    return 0.12 + ((tau - 0.1) / 2.9) * 1.28;
+  }
+  function mapTsymToAudio(tsym) {
+    // tsym in 0.2..2 µs -> 0.12..0.55 s per symbol (slow enough to hear each bit)
+    return 0.12 + ((tsym - 0.2) / 1.8) * 0.43;
+  }
+  const audioSlope = 1380 / 18; // Hz per "MHz" unit, same scale as mapF0ToAudio
+
+  function currentAudioParams() {
+    const f0 = parseFloat(f0Slider.value);
+    const aF0 = mapF0ToAudio(f0);
+    if (signalMode === 'digital') {
+      const tsym = parseFloat(tsymSlider.value);
+      return { aF0, aTsym: mapTsymToAudio(tsym) };
+    }
+    const tau = parseFloat(tauSlider.value);
+    const chirpDf = parseFloat(chirpDfSlider.value);
+    const aTau = mapTauToAudio(tau);
+    const aDf = freqMode === 'chirp' ? chirpDf * audioSlope : 0;
+    return { aF0, aTau, aDf };
+  }
+
+  function updateAudioNote() {
+    if (signalMode === 'digital') {
+      const { aF0, aTsym } = currentAudioParams();
+      audioNote.textContent = 'tono ≈ ' + Math.round(aF0) + ' Hz · ' + aTsym.toFixed(2) + ' s por símbolo';
+    } else {
+      const { aF0, aTau } = currentAudioParams();
+      audioNote.textContent = 'tono ≈ ' + Math.round(aF0) + ' Hz · duración ≈ ' + aTau.toFixed(2) + ' s';
+    }
+  }
+
+  function playDigital(audioCtxLocal) {
+    const { aF0, aTsym } = currentAudioParams();
+    const bits = getBitsArray();
+    const sampleRate = audioCtxLocal.sampleRate;
+    const totalT = bits.length * aTsym;
+    const paddedT = totalT + aTsym * 0.5;
+    const nSamples = Math.floor(paddedT * sampleRate);
+    const buffer = audioCtxLocal.createBuffer(1, nSamples, sampleRate);
+    const data = buffer.getChannelData(0);
+    const peak = 0.3;
+    const startPad = (paddedT - totalT) / 2;
+    for (let n = 0; n < nSamples; n++) {
+      const t = n / sampleRate;
+      const idxFloat = (t - startPad) / aTsym;
+      let v = 0;
+      if (idxFloat >= 0 && idxFloat < bits.length) {
+        const i = Math.min(bits.length - 1, Math.floor(idxFloat));
+        const tRel = t - (startPad + i * aTsym + aTsym / 2);
+        const bit = bits[i];
+        const env = envelopeSymbol(tRel, aTsym);
+        if (modScheme === 'ook') {
+          v = (bit === 1 ? 1 : 0) * env * Math.cos(2 * Math.PI * aF0 * t);
+        } else {
+          v = (bit === 1 ? -1 : 1) * env * Math.cos(2 * Math.PI * aF0 * t);
+        }
+      }
+      data[n] = v * peak;
+    }
+    return buffer;
+  }
+
+  function playCurrent() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (currentSource) {
+      try { currentSource.stop(); } catch (e) {}
+    }
+
+    let buffer;
+    if (signalMode === 'digital') {
+      buffer = playDigital(audioCtx);
+    } else {
+      const { aF0, aTau, aDf } = currentAudioParams();
+      const k = freqMode === 'chirp' ? aDf / (2 * aTau) : 0;
+      const sampleRate = audioCtx.sampleRate;
+      const windowSec = Math.max(0.3, 7 * aTau);
+      const nSamples = Math.floor(windowSec * sampleRate);
+      buffer = audioCtx.createBuffer(1, nSamples, sampleRate);
+      const data = buffer.getChannelData(0);
+      const peak = 0.35;
+      for (let n = 0; n < nSamples; n++) {
+        const t = -windowSec / 2 + n / sampleRate;
+        const env = envelope(t, aTau);
+        const phase = 2 * Math.PI * (aF0 * t + 0.5 * k * t * t);
+        data[n] = env * Math.cos(phase) * peak;
+      }
+    }
+
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    const gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0.9;
+    source.connect(gainNode).connect(audioCtx.destination);
+    source.start();
+    currentSource = source;
+
+    btnPlay.classList.add('playing');
+    btnPlay.textContent = '♪ Sonando…';
+    source.onended = () => {
+      btnPlay.classList.remove('playing');
+      btnPlay.textContent = '▶ Escuchar el pulso';
+    };
+  }
+
+  btnPlay.addEventListener('click', playCurrent);
+
+  // ---- Radar simulator: transmit a pulse, receive a noisy echo, detect it ----
+  const radarDistSlider = document.getElementById('radarDist');
+  const radarRcsSlider = document.getElementById('radarRcs');
+  const radarNoiseSlider = document.getElementById('radarNoise');
+  const radarThreshSlider = document.getElementById('radarThresh');
+  const valDist = document.getElementById('valDist');
+  const valRcs = document.getElementById('valRcs');
+  const valNoise = document.getElementById('valNoise');
+  const valThresh = document.getElementById('valThresh');
+  const radarCanvas = document.getElementById('radarCanvas');
+  const rctx = radarCanvas.getContext('2d');
+  const btnTransmit = document.getElementById('btnTransmit');
+  const radarStatus = document.getElementById('radarStatus');
+  const radarReadout = document.getElementById('radarReadout');
+  const radarResultMain = document.getElementById('radarResultMain');
+  const radarTrueDist = document.getElementById('radarTrueDist');
+  const radarFalseCount = document.getElementById('radarFalseCount');
+  const txBadge = document.getElementById('txBadge');
+  const rxBadge = document.getElementById('rxBadge');
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function gaussianRandom(std) {
+    const u = 1 - Math.random();
+    const v = Math.random();
+    return std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function rayleighSample(std) {
+    const x = gaussianRandom(std), y = gaussianRandom(std);
+    return Math.sqrt(x * x + y * y);
+  }
+
+  const RADAR_RMAX = 20; // km, fixed display range
+  const RADAR_NBINS = 900;
+  const RADAR_BUMP_WIDTH = 0.35; // km, echo width (pulse range resolution)
+
+  function computeRadarTrace() {
+    const dist = parseFloat(radarDistSlider.value);
+    const rcs = parseFloat(radarRcsSlider.value);
+    const noiseLevel = parseFloat(radarNoiseSlider.value);
+    const echoAmp = clamp(2.0 * Math.sqrt(rcs) / Math.max(dist, 0.3), 0.05, 1.3);
+    const trace = new Float64Array(RADAR_NBINS);
+    const rVals = new Float64Array(RADAR_NBINS);
+    for (let i = 0; i < RADAR_NBINS; i++) {
+      const R = (i / (RADAR_NBINS - 1)) * RADAR_RMAX;
+      rVals[i] = R;
+      let v = rayleighSample(noiseLevel);
+      if (R < 0.25) v += 1.25 * Math.exp(-(R * R) / (2 * 0.03 * 0.03)); // tx leakage
+      const dR = R - dist;
+      v += echoAmp * Math.exp(-(dR * dR) / (2 * RADAR_BUMP_WIDTH * RADAR_BUMP_WIDTH));
+      trace[i] = v;
+    }
+    return { trace, rVals, dist, echoAmp, noiseLevel };
+  }
+
+  function classifyBlips(data, threshold) {
+    const { trace, rVals, dist } = data;
+    const runs = [];
+    let inRun = false, peakVal = -Infinity, peakIdx = 0;
+    for (let i = 0; i < RADAR_NBINS; i++) {
+      if (trace[i] > threshold) {
+        if (!inRun) { inRun = true; peakVal = trace[i]; peakIdx = i; }
+        else if (trace[i] > peakVal) { peakVal = trace[i]; peakIdx = i; }
+      } else if (inRun) {
+        inRun = false;
+        runs.push({ idx: peakIdx, R: rVals[peakIdx], val: peakVal });
+      }
+    }
+    if (inRun) runs.push({ idx: peakIdx, R: rVals[peakIdx], val: peakVal });
+    return runs
+      .filter(b => b.R >= 0.3) // ignore the tx-leakage blanking zone
+      .map(b => ({ ...b, isTrue: Math.abs(b.R - dist) <= RADAR_BUMP_WIDTH * 1.6 }));
+  }
+
+  function drawRadarScope(data, blips, revealFrac) {
+    const { w, h } = setupCanvas(radarCanvas, rctx, 240);
+    rctx.clearRect(0, 0, w, h);
+    rctx.fillStyle = css('--panel');
+    rctx.fillRect(0, 0, w, h);
+
+    const { trace } = data;
+    const threshold = parseFloat(radarThreshSlider.value);
+    const plotH = h - 26;
+    const ampMax = 1.5;
+
+    rctx.strokeStyle = css('--grid');
+    rctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i++) {
+      const x = (w / 10) * i;
+      rctx.beginPath(); rctx.moveTo(x, 0); rctx.lineTo(x, plotH); rctx.stroke();
+    }
+
+    const yThresh = plotH - (threshold / ampMax) * plotH;
+    rctx.strokeStyle = css('--accent-line');
+    rctx.setLineDash([4, 3]);
+    rctx.lineWidth = 1.2;
+    rctx.beginPath(); rctx.moveTo(0, yThresh); rctx.lineTo(w, yThresh); rctx.stroke();
+    rctx.setLineDash([]);
+    rctx.fillStyle = css('--ink-dim');
+    rctx.font = '10px "IBM Plex Mono", monospace';
+    rctx.textAlign = 'left';
+    rctx.fillText('umbral', 6, yThresh - 4);
+
+    const revealIdx = Math.max(1, Math.floor(revealFrac * (RADAR_NBINS - 1)));
+    rctx.strokeStyle = css('--time-trace');
+    rctx.lineWidth = 1.4;
+    rctx.shadowColor = css('--time-glow');
+    rctx.shadowBlur = 4;
+    rctx.beginPath();
+    for (let i = 0; i <= revealIdx; i++) {
+      const x = (i / (RADAR_NBINS - 1)) * w;
+      const y = plotH - (Math.min(trace[i], ampMax) / ampMax) * plotH;
+      if (i === 0) rctx.moveTo(x, y); else rctx.lineTo(x, y);
+    }
+    rctx.stroke();
+    rctx.shadowBlur = 0;
+
+    if (revealFrac < 1) {
+      const xs = (revealIdx / (RADAR_NBINS - 1)) * w;
+      rctx.strokeStyle = css('--freq-trace');
+      rctx.lineWidth = 2;
+      rctx.beginPath(); rctx.moveTo(xs, 0); rctx.lineTo(xs, plotH); rctx.stroke();
+    }
+
+    blips.forEach(b => {
+      if (b.R > revealFrac * RADAR_RMAX) return;
+      const x = (b.idx / (RADAR_NBINS - 1)) * w;
+      const y = plotH - (Math.min(b.val, ampMax) / ampMax) * plotH;
+      rctx.beginPath();
+      rctx.fillStyle = b.isTrue ? css('--time-trace') : css('--warn');
+      rctx.arc(x, y, 5, 0, 2 * Math.PI);
+      rctx.fill();
+      rctx.fillStyle = css('--ink');
+      rctx.font = '600 11px "IBM Plex Mono", monospace';
+      rctx.textAlign = 'center';
+      rctx.fillText((b.isTrue ? '🎯 ' : '⚠ ') + b.R.toFixed(1) + ' km', x, Math.max(14, y - 10));
+    });
+    rctx.textAlign = 'left';
+
+    rctx.fillStyle = css('--ink-dim');
+    rctx.font = '11px "IBM Plex Mono", monospace';
+    rctx.textAlign = 'center';
+    for (let i = 0; i <= 10; i++) {
+      const rv = (RADAR_RMAX / 10) * i;
+      const x = (w / 10) * i;
+      rctx.fillText(rv.toFixed(0), Math.min(Math.max(x, 12), w - 12), h - 6);
+    }
+    rctx.textAlign = 'left';
+  }
+
+  function updateRadarLabels() {
+    valDist.textContent = parseFloat(radarDistSlider.value).toFixed(1) + ' km';
+    valRcs.textContent = parseFloat(radarRcsSlider.value).toFixed(1) + '×';
+    valNoise.textContent = parseFloat(radarNoiseSlider.value).toFixed(2);
+    valThresh.textContent = parseFloat(radarThreshSlider.value).toFixed(2);
+  }
+
+  function updateRadarPreview() {
+    updateRadarLabels();
+    const data = computeRadarTrace();
+    const blips = classifyBlips(data, parseFloat(radarThreshSlider.value));
+    drawRadarScope(data, blips, 1);
+    radarStatus.textContent = 'Vista previa — presiona "Transmitir pulso" para lanzar el radar.';
+  }
+
+  function playTone(freqStart, freqEnd, durSec, gainVal) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.setValueAtTime(freqStart, t0);
+    osc.frequency.linearRampToValueAtTime(freqEnd, t0 + durSec);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(gainVal, t0 + 0.01);
+    gain.gain.linearRampToValueAtTime(0, t0 + durSec);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + durSec + 0.02);
+  }
+
+  const RADAR_TX_DUR = 0.28; // seconds — transmitter "on" phase
+  const RADAR_RX_DUR = 1.3;  // seconds — receiver "listening" phase
+
+  // Schedules the whole TX->RX audio timeline precisely on the Web Audio
+  // clock (not on requestAnimationFrame, which isn't precise enough for audio):
+  // a sustained tone while the transmitter is on, then a continuous noise bed
+  // while the receiver listens, ducking down and yielding to a clear tone
+  // exactly when the sweep reaches each echo (real or false alarm).
+  function scheduleRadarAudio(blips) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = audioCtx;
+    const leadIn = 0.03;
+    const outputLatency = (ctx.outputLatency || ctx.baseLatency || 0);
+    const ctxNow = ctx.currentTime;
+    const perfNow = performance.now();
+    const t0 = ctxNow + leadIn;
+    // The real (performance.now) instant that corresponds to the audio
+    // timeline's t0 — this is what the visual loop should sync against,
+    // instead of its own independent "now", so the two clocks agree.
+    const realT0 = perfNow + (leadIn + outputLatency + AUDIO_SYNC_MARGIN) * 1000;
+
+    // Transmitter: one sustained, descending tone for the whole TX phase.
+    const txOsc = ctx.createOscillator();
+    const txGain = ctx.createGain();
+    txOsc.frequency.setValueAtTime(1500, t0);
+    txOsc.frequency.exponentialRampToValueAtTime(680, t0 + RADAR_TX_DUR);
+    txGain.gain.setValueAtTime(0, t0);
+    txGain.gain.linearRampToValueAtTime(0.22, t0 + 0.02);
+    txGain.gain.setValueAtTime(0.22, t0 + RADAR_TX_DUR - 0.03);
+    txGain.gain.linearRampToValueAtTime(0, t0 + RADAR_TX_DUR);
+    txOsc.connect(txGain).connect(ctx.destination);
+    txOsc.start(t0);
+    txOsc.stop(t0 + RADAR_TX_DUR + 0.02);
+
+    // Receiver: a continuous noise bed for the whole RX phase.
+    const rxStart = t0 + RADAR_TX_DUR;
+    const noiseBuf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * (RADAR_RX_DUR + 0.1)), ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * 0.6;
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'lowpass';
+    noiseFilter.frequency.value = 2200;
+    const noiseGain = ctx.createGain();
+    noiseSrc.connect(noiseFilter).connect(noiseGain).connect(ctx.destination);
+
+    noiseGain.gain.setValueAtTime(0, rxStart);
+    noiseGain.gain.linearRampToValueAtTime(0.1, rxStart + 0.05);
+
+    // For each echo: duck the noise down, then play a clean tone right on top —
+    // the echo "emerging" out of the noise floor at the moment it's heard.
+    blips.forEach(b => {
+      const bt = rxStart + (b.R / RADAR_RMAX) * RADAR_RX_DUR;
+      noiseGain.gain.setValueAtTime(0.1, bt - 0.12);
+      noiseGain.gain.linearRampToValueAtTime(0.02, bt - 0.02);
+      noiseGain.gain.linearRampToValueAtTime(0.1, bt + 0.18);
+
+      const bOsc = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      bOsc.frequency.value = b.isTrue ? 1000 : 460;
+      bGain.gain.setValueAtTime(0, bt - 0.02);
+      bGain.gain.linearRampToValueAtTime(b.isTrue ? 0.3 : 0.22, bt);
+      bGain.gain.linearRampToValueAtTime(0, bt + 0.15);
+      bOsc.connect(bGain).connect(ctx.destination);
+      bOsc.start(bt - 0.02);
+      bOsc.stop(bt + 0.17);
+    });
+
+    const rxEnd = rxStart + RADAR_RX_DUR;
+    noiseGain.gain.setValueAtTime(0.1, rxEnd - 0.1);
+    noiseGain.gain.linearRampToValueAtTime(0, rxEnd);
+    noiseSrc.start(rxStart);
+    noiseSrc.stop(rxEnd + 0.05);
+
+    return { realT0 };
+  }
+
+  let radarAnimId = null;
+
+  function transmitRadar() {
+    if (radarAnimId) cancelAnimationFrame(radarAnimId);
+    updateRadarLabels();
+    const data = computeRadarTrace();
+    const blips = classifyBlips(data, parseFloat(radarThreshSlider.value));
+    radarReadout.style.display = 'none';
+    btnTransmit.classList.add('busy');
+    const audioTiming = scheduleRadarAudio(blips);
+
+    const t0 = audioTiming.realT0;
+    function step(now) {
+      const elapsedSec = (now - t0) / 1000;
+      if (elapsedSec < RADAR_TX_DUR) {
+        txBadge.classList.add('active');
+        rxBadge.classList.remove('active');
+        radarStatus.textContent = 'Transmitiendo…';
+        drawRadarScope(data, blips, 0);
+      } else {
+        txBadge.classList.remove('active');
+        rxBadge.classList.add('active');
+        const frac = Math.min(1, (elapsedSec - RADAR_TX_DUR) / RADAR_RX_DUR);
+        radarStatus.textContent = 'Escuchando…';
+        drawRadarScope(data, blips, frac);
+        if (frac >= 1) {
+          rxBadge.classList.remove('active');
+          btnTransmit.classList.remove('busy');
+          finishTransmit(data, blips);
+          return;
+        }
+      }
+      radarAnimId = requestAnimationFrame(step);
+    }
+    radarAnimId = requestAnimationFrame(step);
+  }
+
+  function finishTransmit(data, blips) {
+    const trueDetections = blips.filter(b => b.isTrue);
+    const falseAlarms = blips.filter(b => !b.isTrue);
+    radarReadout.style.display = '';
+    radarTrueDist.textContent = data.dist.toFixed(1) + ' km';
+    radarFalseCount.textContent = String(falseAlarms.length);
+
+    if (trueDetections.length > 0) {
+      radarResultMain.textContent = '🎯 Eco detectado';
+      radarStatus.textContent = 'Eco real detectado a ' + trueDetections[0].R.toFixed(1) + ' km.' +
+        (falseAlarms.length ? ' + ' + falseAlarms.length + ' falsa(s) alarma(s) por ruido.' : '');
+    } else if (falseAlarms.length > 0) {
+      radarResultMain.textContent = '⚠ Solo falsas alarmas';
+      radarStatus.textContent = 'El eco real quedó bajo el umbral — el ruido solo generó ' + falseAlarms.length + ' falsa(s) alarma(s).';
+    } else {
+      radarResultMain.textContent = '❌ Sin detección';
+      radarStatus.textContent = 'Nada cruzó el umbral, ni el eco real ni el ruido.';
+    }
+  }
+
+  [radarDistSlider, radarRcsSlider, radarNoiseSlider, radarThreshSlider].forEach(el => {
+    el.addEventListener('input', updateRadarPreview);
+  });
+  btnTransmit.addEventListener('click', transmitRadar);
+  updateRadarPreview();
+
+  // ---- Doppler radar: continuous wave, live frequency shift ----
+  const btnApproach = document.getElementById('btnApproach');
+  const btnRecede = document.getElementById('btnRecede');
+  const dopplerSpeedSlider = document.getElementById('dopplerSpeed');
+  const valSpeed = document.getElementById('valSpeed');
+  const cwBadge = document.getElementById('cwBadge');
+  const dopplerCanvas = document.getElementById('dopplerCanvas');
+  const dctx = dopplerCanvas.getContext('2d');
+  const btnCwToggle = document.getElementById('btnCwToggle');
+  const dopplerNote = document.getElementById('dopplerNote');
+  const dopplerFd = document.getElementById('dopplerFd');
+  const dopplerDir = document.getElementById('dopplerDir');
+
+  const DOPPLER_REF_HZ = 2200;   // audible stand-in for the transmitted carrier
+  const F_RADAR = 10.5e9;        // Hz, X-band — typical traffic-radar frequency
+  const C_LIGHT = 299792458;     // m/s
+
+  let dopplerDirection = 'approach';
+  let cwOn = false;
+  let dopplerAnimId = null;
+  let cwOscTx = null, cwOscRx = null, cwGainTx = null, cwGainRx = null;
+
+  function computeFd() {
+    const vKmh = parseFloat(dopplerSpeedSlider.value);
+    const vMs = vKmh / 3.6;
+    return 2 * vMs * F_RADAR / C_LIGHT; // Hz
+  }
+
+  function updateDopplerReadout() {
+    const fd = computeFd();
+    dopplerFd.textContent = fd.toFixed(0) + ' Hz';
+    dopplerDir.textContent = dopplerDirection === 'approach'
+      ? 'más alta que la transmitida (se acerca)'
+      : 'más baja que la transmitida (se aleja)';
+    valSpeed.textContent = parseFloat(dopplerSpeedSlider.value).toFixed(0) + ' km/h';
+  }
+
+  function drawDopplerScope(tSec) {
+    const { w, h } = setupCanvas(dopplerCanvas, dctx, 290);
+    dctx.clearRect(0, 0, w, h);
+    dctx.fillStyle = css('--panel');
+    dctx.fillRect(0, 0, w, h);
+
+    const laneH = h / 3;
+    const fd = computeFd();
+    const echoFreq = dopplerDirection === 'approach' ? DOPPLER_REF_HZ + fd : DOPPLER_REF_HZ - fd;
+    const ratio = echoFreq / DOPPLER_REF_HZ;
+    const cyclesRef = 9;
+    const cyclesEcho = cyclesRef * ratio;
+    const scrollSpeed = 1.3; // cycles/sec, purely visual (not the audio rate)
+    const phase = tSec * scrollSpeed * 2 * Math.PI;
+
+    dctx.strokeStyle = css('--border');
+    dctx.lineWidth = 1;
+    dctx.beginPath(); dctx.moveTo(0, laneH); dctx.lineTo(w, laneH); dctx.stroke();
+    dctx.beginPath(); dctx.moveTo(0, laneH * 2); dctx.lineTo(w, laneH * 2); dctx.stroke();
+
+    function sineAt(frac, cycles) {
+      return Math.sin(frac * cycles * 2 * Math.PI + phase);
+    }
+
+    // Lane 1: TX reference
+    dctx.strokeStyle = css('--time-trace');
+    dctx.lineWidth = 1.5;
+    dctx.shadowColor = css('--time-glow');
+    dctx.shadowBlur = 4;
+    dctx.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+      const y = laneH / 2 - sineAt(x / w, cyclesRef) * (laneH * 0.34);
+      if (x === 0) dctx.moveTo(x, y); else dctx.lineTo(x, y);
+    }
+    dctx.stroke();
+    dctx.shadowBlur = 0;
+
+    // Lane 2: RX echo
+    dctx.strokeStyle = css('--freq-trace');
+    dctx.lineWidth = 1.5;
+    dctx.shadowColor = css('--freq-glow');
+    dctx.shadowBlur = 4;
+    dctx.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+      const y = laneH + laneH / 2 - sineAt(x / w, cyclesEcho) * (laneH * 0.34);
+      if (x === 0) dctx.moveTo(x, y); else dctx.lineTo(x, y);
+    }
+    dctx.stroke();
+    dctx.shadowBlur = 0;
+
+    // Lane 3: TX + RX summed — this is literally the "beat" waveform a mixer/ear perceives
+    dctx.strokeStyle = css('--mix');
+    dctx.lineWidth = 1.5;
+    dctx.shadowColor = css('--mix-glow');
+    dctx.shadowBlur = 5;
+    dctx.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+      const frac = x / w;
+      const sum = sineAt(frac, cyclesRef) + sineAt(frac, cyclesEcho);
+      const y = laneH * 2 + laneH / 2 - (sum * 0.5) * (laneH * 0.34);
+      if (x === 0) dctx.moveTo(x, y); else dctx.lineTo(x, y);
+    }
+    dctx.stroke();
+    dctx.shadowBlur = 0;
+
+    dctx.fillStyle = css('--ink-dim');
+    dctx.font = '11px "IBM Plex Mono", monospace';
+    dctx.textAlign = 'left';
+    dctx.fillText('TX (referencia)', 8, 14);
+    dctx.fillText('RX (eco)', 8, laneH + 14);
+    dctx.fillStyle = css('--mix');
+    dctx.fillText('TX + RX — lo que se escucha (el batido)', 8, laneH * 2 + 14);
+    dctx.fillStyle = css('--ink-dim');
+    dctx.textAlign = 'left';
+  }
+
+  function updateCwOscillators() {
+    if (!cwOn || !cwOscRx || !audioCtx) return;
+    const fd = computeFd();
+    const echoFreq = dopplerDirection === 'approach' ? DOPPLER_REF_HZ + fd : DOPPLER_REF_HZ - fd;
+    cwOscRx.frequency.linearRampToValueAtTime(Math.max(40, echoFreq), audioCtx.currentTime + 0.08);
+  }
+
+  function setDopplerDirection(d) {
+    dopplerDirection = d;
+    btnApproach.classList.toggle('active', d === 'approach');
+    btnRecede.classList.toggle('active', d === 'recede');
+    updateDopplerReadout();
+    updateCwOscillators();
+    if (!cwOn) drawDopplerScope(0);
+  }
+
+  function startCw() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = audioCtx;
+
+    cwOscTx = ctx.createOscillator();
+    cwGainTx = ctx.createGain();
+    cwOscTx.frequency.value = DOPPLER_REF_HZ;
+    cwGainTx.gain.value = 0.0001;
+    cwGainTx.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.15);
+    cwOscTx.connect(cwGainTx).connect(ctx.destination);
+    cwOscTx.start();
+
+    const fd = computeFd();
+    const echoFreq = dopplerDirection === 'approach' ? DOPPLER_REF_HZ + fd : DOPPLER_REF_HZ - fd;
+    cwOscRx = ctx.createOscillator();
+    cwGainRx = ctx.createGain();
+    cwOscRx.frequency.value = Math.max(40, echoFreq);
+    cwGainRx.gain.value = 0.0001;
+    cwGainRx.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.15);
+    cwOscRx.connect(cwGainRx).connect(ctx.destination);
+    cwOscRx.start();
+
+    cwOn = true;
+    btnCwToggle.classList.add('on');
+    btnCwToggle.textContent = '⏹ Apagar radar';
+    cwBadge.classList.add('active');
+    dopplerNote.textContent = 'transmitiendo y escuchando en continuo…';
+
+    const tStart = performance.now();
+    function loop(now) {
+      drawDopplerScope((now - tStart) / 1000);
+      if (cwOn) dopplerAnimId = requestAnimationFrame(loop);
+    }
+    dopplerAnimId = requestAnimationFrame(loop);
+  }
+
+  function stopCw() {
+    cwOn = false;
+    if (dopplerAnimId) cancelAnimationFrame(dopplerAnimId);
+    if (audioCtx && cwGainTx && cwGainRx) {
+      const now = audioCtx.currentTime;
+      cwGainTx.gain.linearRampToValueAtTime(0, now + 0.12);
+      cwGainRx.gain.linearRampToValueAtTime(0, now + 0.12);
+      cwOscTx.stop(now + 0.15);
+      cwOscRx.stop(now + 0.15);
+    }
+    cwOscTx = cwOscRx = cwGainTx = cwGainRx = null;
+    btnCwToggle.classList.remove('on');
+    btnCwToggle.textContent = '📡 Encender radar Doppler';
+    cwBadge.classList.remove('active');
+    dopplerNote.textContent = 'apagado';
+    drawDopplerScope(0);
+  }
+
+  btnCwToggle.addEventListener('click', () => { cwOn ? stopCw() : startCw(); });
+  btnApproach.addEventListener('click', () => setDopplerDirection('approach'));
+  btnRecede.addEventListener('click', () => setDopplerDirection('recede'));
+  dopplerSpeedSlider.addEventListener('input', () => {
+    updateDopplerReadout();
+    updateCwOscillators();
+    if (!cwOn) drawDopplerScope(0);
+  });
+
+  updateDopplerReadout();
+  drawDopplerScope(0);
+
+  // ---- Submarine sonar: real (unscaled) round-trip time, clean ping/echo ----
+  const sonarDistSlider = document.getElementById('sonarDist');
+  const valSonarDist = document.getElementById('valSonarDist');
+  const sonarNoiseSlider = document.getElementById('sonarNoise');
+  const valSonarNoise = document.getElementById('valSonarNoise');
+  const sonarCanvas = document.getElementById('sonarCanvas');
+  const sctx = sonarCanvas.getContext('2d');
+  const sonarWaveCanvas = document.getElementById('sonarWaveCanvas');
+  const wctx = sonarWaveCanvas.getContext('2d');
+  const btnPing = document.getElementById('btnPing');
+  const sonarStatus = document.getElementById('sonarStatus');
+  const sonarMeasuredTime = document.getElementById('sonarMeasuredTime');
+  const sonarCalcDist = document.getElementById('sonarCalcDist');
+
+  const C_SOUND_WATER = 1500; // m/s, typical seawater
+  const SONAR_MAX_DIST = 2500; // m, matches slider max — used only to scale the drawing
+  let sonarAnimId = null;
+
+  function updateSonarReadout() {
+    const d = parseFloat(sonarDistSlider.value);
+    valSonarDist.textContent = d.toFixed(0) + ' m';
+    valSonarNoise.textContent = parseFloat(sonarNoiseSlider.value).toFixed(2);
+    const rt = 2 * d / C_SOUND_WATER;
+    sonarStatus.textContent = 'Tiempo de ida y vuelta esperado: ' + rt.toFixed(2) + ' s';
+  }
+
+  const SONAR_WAVE_NBINS = 700;
+
+  function generateSonarWaveTrace(dist, noiseLevel) {
+    const roundtrip = 2 * dist / C_SOUND_WATER;
+    const pulseDur = clamp(roundtrip * 0.06, 0.008, 0.09);
+    const echoAmp = clamp(1 - dist / 3000, 0.15, 0.85);
+    const window = roundtrip + pulseDur * 4;
+    const tx = new Float64Array(SONAR_WAVE_NBINS);
+    const rx = new Float64Array(SONAR_WAVE_NBINS);
+    const tArr = new Float64Array(SONAR_WAVE_NBINS);
+    for (let i = 0; i < SONAR_WAVE_NBINS; i++) {
+      const t = (i / (SONAR_WAVE_NBINS - 1)) * window;
+      tArr[i] = t;
+      tx[i] = Math.exp(-(t * t) / (2 * pulseDur * pulseDur));
+      const dEcho = t - roundtrip;
+      rx[i] = rayleighSample(noiseLevel) + echoAmp * Math.exp(-(dEcho * dEcho) / (2 * pulseDur * pulseDur));
+    }
+    return { tx, rx, tArr, roundtrip, window, pulseDur, echoAmp };
+  }
+
+  const SONAR_DETECT_THRESHOLD = 0.55;
+
+  function detectEcho(data) {
+    // Compare a single sample at the exact echo time — NOT a max over a
+    // window. Searching a wide window for any sample crossing the threshold
+    // makes a false detection almost certain no matter what (more
+    // independent noise draws = near-100% chance one of them spikes over
+    // the line), which defeats the purpose of having a threshold at all.
+    const idx = clamp(Math.round((data.roundtrip / data.window) * (SONAR_WAVE_NBINS - 1)), 0, SONAR_WAVE_NBINS - 1);
+    const val = data.rx[idx];
+    return { detected: val >= SONAR_DETECT_THRESHOLD, peak: val };
+  }
+
+  function drawSonarWave(data, revealFrac) {
+    const { w, h } = setupCanvas(sonarWaveCanvas, wctx, 220);
+    wctx.clearRect(0, 0, w, h);
+    wctx.fillStyle = css('--panel');
+    wctx.fillRect(0, 0, w, h);
+
+    const laneH = h / 2;
+    const ampMax = 1.3;
+    const revealIdx = Math.max(1, Math.floor(revealFrac * (SONAR_WAVE_NBINS - 1)));
+
+    wctx.strokeStyle = css('--border');
+    wctx.lineWidth = 1;
+    wctx.beginPath(); wctx.moveTo(0, laneH); wctx.lineTo(w, laneH); wctx.stroke();
+
+    wctx.strokeStyle = css('--time-trace');
+    wctx.lineWidth = 1.5;
+    wctx.shadowColor = css('--time-glow');
+    wctx.shadowBlur = 4;
+    wctx.beginPath();
+    for (let i = 0; i <= revealIdx; i++) {
+      const x = (i / (SONAR_WAVE_NBINS - 1)) * w;
+      const y = laneH - (Math.min(data.tx[i], ampMax) / ampMax) * (laneH * 0.85);
+      if (i === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+    }
+    wctx.stroke();
+    wctx.shadowBlur = 0;
+
+    wctx.strokeStyle = css('--freq-trace');
+    wctx.lineWidth = 1.5;
+    wctx.shadowColor = css('--freq-glow');
+    wctx.shadowBlur = 4;
+    wctx.beginPath();
+    for (let i = 0; i <= revealIdx; i++) {
+      const x = (i / (SONAR_WAVE_NBINS - 1)) * w;
+      const y = laneH + laneH - (Math.min(data.rx[i], ampMax) / ampMax) * (laneH * 0.85);
+      if (i === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+    }
+    wctx.stroke();
+    wctx.shadowBlur = 0;
+
+    wctx.fillStyle = css('--ink-dim');
+    wctx.font = '11px "IBM Plex Mono", monospace';
+    wctx.textAlign = 'left';
+    wctx.fillText('Transmitido (limpio)', 8, 14);
+    wctx.fillText('Recibido (ruido + eco)', 8, laneH + 14);
+
+    wctx.textAlign = 'center';
+    for (let i = 0; i <= 6; i++) {
+      const tv = (data.window / 6) * i;
+      const x = (w / 6) * i;
+      wctx.fillText(tv.toFixed(2) + 's', Math.min(Math.max(x, 22), w - 22), h - 4);
+    }
+    wctx.textAlign = 'left';
+  }
+
+  function updateSonarWavePreview() {
+    const dist = parseFloat(sonarDistSlider.value);
+    const noiseLevel = parseFloat(sonarNoiseSlider.value);
+    const data = generateSonarWaveTrace(dist, noiseLevel);
+    drawSonarWave(data, 1);
+  }
+
+  function drawSonarScene(elapsedSec, detected) {
+    const { w, h } = setupCanvas(sonarCanvas, sctx, 200);
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = css('--panel');
+    sctx.fillRect(0, 0, w, h);
+
+    const marginX = 46;
+    const trackY = h / 2;
+    const dist = parseFloat(sonarDistSlider.value);
+    const xSource = marginX;
+    const xTarget = marginX + (dist / SONAR_MAX_DIST) * (w - 2 * marginX);
+    const roundtrip = 2 * dist / C_SOUND_WATER;
+    const half = roundtrip / 2;
+
+    sctx.strokeStyle = css('--grid');
+    sctx.lineWidth = 1.5;
+    sctx.beginPath(); sctx.moveTo(xSource, trackY); sctx.lineTo(w - marginX, trackY); sctx.stroke();
+
+    sctx.fillStyle = css('--ink-dim');
+    sctx.font = '11px "IBM Plex Mono", monospace';
+    sctx.textAlign = 'center';
+    sctx.fillText('🚢 emisor', xSource, trackY - 16);
+    sctx.fillText('🎯 objetivo (' + dist.toFixed(0) + ' m)', xTarget, trackY - 16);
+
+    sctx.fillStyle = css('--ink-dim');
+    sctx.beginPath(); sctx.arc(xSource, trackY, 4, 0, 2 * Math.PI); sctx.fill();
+    sctx.fillStyle = css('--warn');
+    sctx.beginPath(); sctx.arc(xTarget, trackY, 5, 0, 2 * Math.PI); sctx.fill();
+
+    if (elapsedSec !== null && elapsedSec >= 0) {
+      let pulseX, color, alpha = 1;
+      if (elapsedSec < half) {
+        pulseX = xSource + (xTarget - xSource) * (elapsedSec / half);
+        color = css('--time-trace');
+      } else if (elapsedSec < roundtrip) {
+        const retFrac = (elapsedSec - half) / half;
+        pulseX = xTarget - (xTarget - xSource) * retFrac;
+        color = css('--freq-trace');
+        if (detected === false) alpha = Math.max(0, 1 - retFrac * 1.5);
+      } else {
+        pulseX = xSource;
+        color = css('--freq-trace');
+        if (detected === false) alpha = 0;
+      }
+      if (alpha > 0) {
+        sctx.save();
+        sctx.globalAlpha = alpha;
+        sctx.beginPath();
+        sctx.fillStyle = color;
+        sctx.shadowColor = color;
+        sctx.shadowBlur = 10;
+        sctx.arc(pulseX, trackY, 7, 0, 2 * Math.PI);
+        sctx.fill();
+        sctx.restore();
+      }
+    }
+    sctx.textAlign = 'left';
+  }
+
+  function playSonarPing(atTime, gainScale, lowpassCutoff) {
+    const ctx = audioCtx;
+
+    // Attack transient: the low "pum" thump.
+    const thumpOsc = ctx.createOscillator();
+    thumpOsc.type = 'sine';
+    thumpOsc.frequency.setValueAtTime(190, atTime);
+    thumpOsc.frequency.exponentialRampToValueAtTime(95, atTime + 0.05);
+    const thumpGain = ctx.createGain();
+    thumpGain.gain.setValueAtTime(0, atTime);
+    thumpGain.gain.linearRampToValueAtTime(0.42 * gainScale, atTime + 0.006);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, atTime + 0.1);
+    thumpOsc.connect(thumpGain).connect(ctx.destination);
+    thumpOsc.start(atTime);
+    thumpOsc.stop(atTime + 0.13);
+
+    // Ring: the sustained "ping" tone with a slow natural decay, two slightly
+    // detuned oscillators for a bell-like shimmer.
+    const ringGain = ctx.createGain();
+    ringGain.gain.setValueAtTime(0, atTime);
+    ringGain.gain.linearRampToValueAtTime(0.28 * gainScale, atTime + 0.018);
+    ringGain.gain.setValueAtTime(0.28 * gainScale, atTime + 0.07);
+    ringGain.gain.exponentialRampToValueAtTime(0.0015, atTime + 0.85);
+
+    let ringOut = ringGain;
+    if (lowpassCutoff) {
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'lowpass';
+      filt.frequency.value = lowpassCutoff;
+      ringGain.connect(filt);
+      ringOut = filt;
+    }
+    ringOut.connect(ctx.destination);
+
+    [1100, 1104].forEach(f => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, atTime);
+      osc.connect(ringGain);
+      osc.start(atTime);
+      osc.stop(atTime + 0.9);
+    });
+  }
+
+  function scheduleSonarAudio(dist, noiseLevel, detected) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const ctx = audioCtx;
+    const leadIn = 0.03;
+    const outputLatency = (ctx.outputLatency || ctx.baseLatency || 0);
+    const t0 = ctx.currentTime + leadIn;
+    const realT0 = performance.now() + (leadIn + outputLatency + AUDIO_SYNC_MARGIN) * 1000;
+
+    const roundtrip = 2 * dist / C_SOUND_WATER;
+    playSonarPing(t0, 1.0);
+    const atten = clamp(1 - dist / 3000, 0.15, 0.85);
+    const cutoff = clamp(5000 - dist * 1.3, 900, 5000);
+    if (detected) playSonarPing(t0 + roundtrip, atten, cutoff);
+
+    // Ambient ocean noise bed, audible the whole time the sonar is "listening".
+    const noiseStart = t0 + 0.08;
+    const noiseEnd = t0 + roundtrip + 0.3;
+    const noiseDurSec = Math.max(0.3, noiseEnd - noiseStart);
+    const noiseBuf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * (noiseDurSec + 0.1)), ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * 0.6;
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    const noiseFilter = ctx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.value = 1400;
+    noiseFilter.Q.value = 0.5;
+    const noiseGain = ctx.createGain();
+    noiseSrc.connect(noiseFilter).connect(noiseGain).connect(ctx.destination);
+
+    const noisePeak = clamp(noiseLevel * 0.35, 0.01, 0.12);
+    noiseGain.gain.setValueAtTime(0, noiseStart);
+    noiseGain.gain.linearRampToValueAtTime(noisePeak, noiseStart + 0.1);
+    const echoT = t0 + roundtrip;
+    if (detected) {
+      noiseGain.gain.setValueAtTime(noisePeak, echoT - 0.1);
+      noiseGain.gain.linearRampToValueAtTime(noisePeak * 0.2, echoT - 0.02);
+      noiseGain.gain.linearRampToValueAtTime(noisePeak, echoT + 0.2);
+    }
+    noiseGain.gain.setValueAtTime(noisePeak, noiseEnd - 0.15);
+    noiseGain.gain.linearRampToValueAtTime(0, noiseEnd);
+    noiseSrc.start(noiseStart);
+    noiseSrc.stop(noiseEnd + 0.05);
+
+    return { realT0, roundtrip };
+  }
+
+  function finishSonar(dist, roundtrip, detected) {
+    btnPing.classList.remove('busy');
+    btnPing.disabled = false;
+    if (detected) {
+      sonarMeasuredTime.textContent = roundtrip.toFixed(2) + ' s';
+      const calcDist = (roundtrip * C_SOUND_WATER) / 2;
+      sonarCalcDist.textContent = calcDist.toFixed(0) + ' m';
+      sonarStatus.textContent = 'Eco recibido — distancia calculada: ' + calcDist.toFixed(0) + ' m (real: ' + dist.toFixed(0) + ' m)';
+    } else {
+      sonarMeasuredTime.textContent = '—';
+      sonarCalcDist.textContent = 'sin detección';
+      sonarStatus.textContent = 'No se detectó ningún eco — se perdió en el ruido de fondo.';
+    }
+    drawSonarScene(null, true);
+  }
+
+  function transmitSonarPing() {
+    if (sonarAnimId) cancelAnimationFrame(sonarAnimId);
+    const dist = parseFloat(sonarDistSlider.value);
+    const noiseLevel = parseFloat(sonarNoiseSlider.value);
+    updateSonarReadout();
+    sonarMeasuredTime.textContent = '—';
+    sonarCalcDist.textContent = '—';
+    btnPing.classList.add('busy');
+    btnPing.disabled = true;
+
+    const waveData = generateSonarWaveTrace(dist, noiseLevel);
+    const { detected } = detectEcho(waveData);
+    const { realT0, roundtrip } = scheduleSonarAudio(dist, noiseLevel, detected);
+    const totalMs = (roundtrip + 0.35) * 1000;
+
+    function step(now) {
+      const elapsedSec = (now - realT0) / 1000;
+      const waveFrac = clamp(elapsedSec / waveData.window, 0, 1);
+      drawSonarWave(waveData, waveFrac);
+      if (elapsedSec < 0) {
+        drawSonarScene(null, detected);
+        sonarStatus.textContent = 'Emitiendo ping…';
+      } else if (elapsedSec < roundtrip / 2) {
+        drawSonarScene(elapsedSec, detected);
+        sonarStatus.textContent = 'Viajando hacia el objetivo…';
+      } else if (elapsedSec < roundtrip) {
+        drawSonarScene(elapsedSec, detected);
+        sonarStatus.textContent = detected ? 'Volviendo el eco…' : 'Escuchando… (podría perderse en el ruido)';
+      } else {
+        drawSonarScene(roundtrip, detected);
+        sonarStatus.textContent = detected ? '¡Eco recibido!' : 'Nada distinguible del ruido…';
+      }
+      if (now - realT0 < totalMs) {
+        sonarAnimId = requestAnimationFrame(step);
+      } else {
+        finishSonar(dist, roundtrip, detected);
+      }
+    }
+    sonarAnimId = requestAnimationFrame(step);
+  }
+
+  sonarDistSlider.addEventListener('input', () => { updateSonarReadout(); drawSonarScene(null); updateSonarWavePreview(); });
+  sonarNoiseSlider.addEventListener('input', () => { updateSonarReadout(); updateSonarWavePreview(); });
+  btnPing.addEventListener('click', transmitSonarPing);
+
+  updateSonarReadout();
+  drawSonarScene(null);
+  updateSonarWavePreview();
+
+  // Apply saved theme preference (falls back to system preference) now that
+  // every widget above has initialized and its draw functions are ready.
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem('ancho-banda-theme'); } catch (e) {}
+  const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(savedTheme || (systemDark ? 'dark' : 'light'));
+
+  render();
+})();
+</script>
+</body>
+</html>
